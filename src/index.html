@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="pl" data-theme="aurelune">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: http: https:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>Aurelune</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="overlay.css">
+</head>
+<body data-sidebar="off" data-tabbar="off">
+<div id="app">
+  <aside id="sidebar" aria-label="Panel boczny">
+    <div id="sb-inner">
+      <div id="sb-head">
+        <div id="sb-seg" role="tablist">
+          <button data-sb="tabs" title="Karty i ulubione" class="sbseg"></button>
+          <button data-sb="bookmarks" title="Zakładki" class="sbseg"></button>
+          <button data-sb="reading" title="Lista czytelnicza" class="sbseg"></button>
+          <button data-sb="history" title="Historia" class="sbseg"></button>
+        </div>
+      </div>
+      <div id="sb-body"></div>
+      <div id="sb-foot">
+        <button id="sb-settings" class="sbfoot" title="Ustawienia (Ctrl+,)"><span class="ico" data-i="gear"></span><span>Ustawienia</span></button>
+        <button id="sb-new" class="sbfoot" title="Nowa karta (Ctrl+T)"><span class="ico" data-i="plus"></span><span>Nowa karta</span></button>
+      </div>
+    </div>
+  </aside>
+
+  <div id="main">
+    <div id="toolbar">
+      <div class="tb-left">
+        <button id="sb-toggle" class="tbtn glow" title="Panel boczny (Ctrl+B)" aria-label="Panel boczny"><span class="ico" data-i="sidebar"></span></button>
+        <button id="back" class="tbtn glow" title="Wstecz (Alt+←)" aria-label="Wstecz"><span class="ico" data-i="back"></span></button>
+        <button id="forward" class="tbtn glow" title="Dalej (Alt+→)" aria-label="Dalej"><span class="ico" data-i="forward"></span></button>
+      </div>
+
+      <div id="urlwrap">
+        <div id="urlbar">
+          <span class="prog" id="prog"></span>
+          <button id="pagebtn" class="in-btn" title="Menu strony (Ctrl+Shift+U)" aria-label="Menu strony">
+            <span class="ico" id="ic-lock" data-i="lock"></span><span class="ico" id="ic-search" data-i="search" hidden></span><span class="ico" id="ic-private" data-i="private" hidden></span><span class="ico" id="ic-warn" data-i="warn" hidden></span>
+          </button>
+          <input id="url" type="text" spellcheck="false" autocomplete="off" placeholder="Szukaj lub wpisz adres" aria-label="Pasek adresu">
+          <div id="utoast" aria-live="polite"><span class="ico" id="ut-ic"></span><span id="ut-tx"></span></div>
+          <button id="split-x" class="in-btn" title="Zamknij podział widoku" hidden><span class="ico" data-i="split"></span></button>
+          <button id="reader" class="in-btn" title="Tryb czytania (Ctrl+Alt+R)" aria-label="Tryb czytania" hidden><span class="ico" data-i="reader"></span></button>
+          <button id="translate" class="in-btn" title="Przetłumacz stronę (Ctrl+Shift+L)" aria-label="Przetłumacz stronę" hidden><span class="ico" data-i="translate"></span></button>
+          <button id="shield" class="in-btn on" title="Raport prywatności" aria-label="Raport prywatności"><span class="ico" data-i="shield"></span><span class="badge" id="badge" hidden>0</span></button>
+          <button id="star" class="in-btn" title="Dodaj zakładkę (Ctrl+D)" aria-label="Zakładka"><span class="ico" data-i="star"></span></button>
+          <button id="reload" class="in-btn" title="Odśwież (F5)" aria-label="Odśwież"><span class="ico" id="ic-reload" data-i="reload"></span><span class="ico" id="ic-stop" data-i="close" hidden></span></button>
+        </div>
+      </div>
+
+      <div class="tb-right">
+        <button id="dl" class="tbtn glow" title="Pobrane (Ctrl+J)" aria-label="Pobrane" hidden><span class="ico" data-i="download"></span></button>
+        <button id="share" class="tbtn glow" title="Udostępnij" aria-label="Udostępnij"><span class="ico" data-i="share"></span></button>
+        <button id="newtab-top" class="tbtn glow" title="Nowa karta (Ctrl+T)" aria-label="Nowa karta"><span class="ico" data-i="plus"></span></button>
+        <button id="overview" class="tbtn glow" title="Przegląd kart (Ctrl+Shift+\)" aria-label="Przegląd kart"><span class="ico" data-i="tabs"></span></button>
+        <button id="menu" class="tbtn glow" title="Menu" aria-label="Menu"><span class="ico" data-i="menu"></span></button>
+      </div>
+    </div>
+
+    <div id="tabbar">
+      <div id="tabs" role="tablist"></div>
+      <button id="newtab" class="tbtn small glow" title="Nowa karta (Ctrl+T)" aria-label="Nowa karta"><span class="ico" data-i="plus"></span></button>
+    </div>
+
+    <div id="promptbar" role="alertdialog" hidden></div>
+    <div id="bmbar" hidden></div>
+
+    <div id="findbar" hidden>
+      <input id="find-input" type="text" placeholder="Znajdź na stronie" spellcheck="false" autocomplete="off" aria-label="Znajdź na stronie">
+      <span id="find-count"></span>
+      <button id="find-prev" class="tbtn small" title="Poprzednie (Shift+Enter)" aria-label="Poprzednie"><span class="ico" data-i="up"></span></button>
+      <button id="find-next" class="tbtn small" title="Następne (Enter)" aria-label="Następne"><span class="ico" data-i="down"></span></button>
+      <button id="find-close" class="tbtn small" title="Zamknij (Esc)" aria-label="Zamknij"><span class="ico" data-i="close"></span></button>
+    </div>
+
+    <div id="veil" hidden>
+      <div id="snaps"></div>
+      <div id="scrim"></div>
+      <div id="ov-suggest" class="ovp" hidden></div>
+      <div id="ov-palette" class="ovp" hidden></div>
+      <div id="ov-overview" class="ovp" hidden></div>
+      <div id="ov-pagemenu" class="ovp pop" hidden></div>
+      <div id="ov-share" class="ovp pop" hidden></div>
+      <div id="ov-privacy" class="ovp pop" hidden></div>
+    </div>
+  </div>
+</div>
+<script src="icons.js"></script>
+<script src="renderer.js"></script>
+<script src="overlay.js"></script>
+</body>
+</html>

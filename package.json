@@ -1,0 +1,111 @@
+{
+  "name": "aurelune",
+  "productName": "Aurelune",
+  "version": "2.0.0",
+  "description": "Aurelune — przeglądarka jak światło przez szkło",
+  "main": "src/main.js",
+  "author": "Aurelune",
+  "license": "MIT",
+  "scripts": {
+    "start": "node scripts/get-castlabs.js && electron .",
+    "dist": "electron-builder --win --x64 --publish never",
+    "predist": "node scripts/get-castlabs.js"
+  },
+  "devDependencies": {
+    "electron": "^44.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "pl.aurelune.app",
+    "productName": "Aurelune",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "build/icon.png",
+      "package.json"
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "Aurelune-${version}-setup.${ext}"
+    },
+    "portable": {
+      "artifactName": "Aurelune-${version}-portable.${ext}"
+    },
+    "electronDist": "node_modules/electron/dist",
+    "electronVersion": "44.9.3",
+    "fileAssociations": [
+      {
+        "ext": "pdf",
+        "name": "Dokument PDF",
+        "description": "Dokument PDF",
+        "role": "Viewer"
+      },
+      {
+        "ext": "mp3",
+        "name": "Plik MP3",
+        "description": "Plik audio MP3",
+        "role": "Viewer"
+      },
+      {
+        "ext": "m4a",
+        "name": "Plik M4A",
+        "description": "Plik audio M4A",
+        "role": "Viewer"
+      },
+      {
+        "ext": "flac",
+        "name": "Plik FLAC",
+        "description": "Plik audio FLAC",
+        "role": "Viewer"
+      },
+      {
+        "ext": "ogg",
+        "name": "Plik OGG",
+        "description": "Plik audio OGG",
+        "role": "Viewer"
+      },
+      {
+        "ext": "wav",
+        "name": "Plik WAV",
+        "description": "Plik audio WAV",
+        "role": "Viewer"
+      }
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Hubert3231",
+        "repo": "glass-browser"
+      }
+    ],
+    "afterSign": "scripts/evs-sign.js"
+  },
+  "dependencies": {
+    "@ghostery/adblocker-electron": "^2.5.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Hubert3231/glass-browser.git"
+  }
+}

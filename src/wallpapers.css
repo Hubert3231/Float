@@ -1,0 +1,25 @@
+/* Tapety strony startowej. Atrybut data-wp działa na <html> (nowa karta) i na miniaturach w ustawieniach. */
+[data-wp="aurora"] { background: linear-gradient(120deg, #0f2027, #1b4b6b, #5b2a86, #0f7b6c, #1b4b6b) 0 0 / 300% 300% fixed; animation: wpmove 24s ease-in-out infinite; }
+[data-wp="ocean"] { background: radial-gradient(circle at 20% 10%, #5ad0ff 0, transparent 45%), radial-gradient(circle at 85% 90%, #1458c8 0, transparent 55%), linear-gradient(160deg, #0a2a63, #0c7fb8) fixed; }
+[data-wp="sunset"] { background: linear-gradient(160deg, #ff9a6b 0%, #ff5e8a 45%, #6b3fa0 100%) fixed; animation: none; }
+[data-wp="forest"] { background: radial-gradient(circle at 80% 15%, #8ee0a0 0, transparent 40%), linear-gradient(160deg, #0b3d2e, #1f7a52) fixed; }
+[data-wp="candy"] { background: radial-gradient(circle at 15% 20%, #ffd1f0 0, transparent 45%), radial-gradient(circle at 85% 80%, #b6c8ff 0, transparent 50%), linear-gradient(160deg, #ff9fd2, #9a8cff) fixed; }
+[data-wp="graphite"] { background: radial-gradient(circle at 70% 10%, #4b5563 0, transparent 50%), linear-gradient(160deg, #14171c, #2b3039) fixed; }
+[data-wp="paper"] { background: radial-gradient(circle at 20% 10%, #ffffff 0, transparent 50%), linear-gradient(160deg, #f4efe6, #e2dccf) fixed; }
+[data-wp="custom"] { background: var(--wp-img, #222) center / cover no-repeat fixed; }
+@keyframes wpmove { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+
+/* czytelność tekstu na tapetach */
+html[data-wp]:not([data-wp="default"]):not([data-wp="paper"]) body.nt { --text: #fff; --text-dim: rgba(255, 255, 255, .78); --panel: rgba(255, 255, 255, .16); --panel-edge: rgba(255, 255, 255, .3); text-shadow: 0 1px 8px rgba(0, 0, 0, .25); }
+html[data-wp="paper"] body.nt { --text: #2b2a27; --text-dim: rgba(43, 42, 39, .65); }
+html[data-wp="custom"] .nt .clock, html[data-wp="custom"] .nt .date { text-shadow: 0 2px 14px rgba(0, 0, 0, .55); }
+[data-fx="low"] [data-wp], html[data-fx="low"][data-wp] { animation: none !important; }
+
+/* miniatury w ustawieniach */
+.wps { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; margin-bottom: 8px; }
+.wp-card { border: 2px solid transparent; border-radius: 16px; padding: 0; background: none; cursor: pointer; text-align: center; color: var(--text); transition: transform .15s; }
+.wp-card:hover { transform: translateY(-2px); }
+.wp-card.selected { border-color: var(--accent); }
+.wp-card .wp-thumb { height: 62px; border-radius: 13px 13px 0 0; background-attachment: scroll !important; animation: none !important; background-color: var(--input); }
+.wp-card .wp-thumb[data-wp="default"] { background: var(--page-bg); }
+.wp-card span { display: block; padding: 6px 4px 8px; font-size: 12px; }

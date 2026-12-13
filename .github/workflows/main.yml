@@ -1,0 +1,57 @@
+name: Build Windows exe
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+
+      - name: Znajdz folder projektu (package.json)
+        shell: bash
+        run: |
+          P=$(find . -name package.json -not -path '*/node_modules/*' | head -1)
+          if [ -z "$P" ]; then echo "Nie znaleziono package.json w repozytorium"; ls -R | head -50; exit 1; fi
+          D=$(dirname "$P")
+          echo "Projekt jest w: $D"
+          echo "APP_DIR=$D" >> "$GITHUB_ENV"
+
+      - name: Instalacja zaleznosci
+        working-directory: ${{ env.APP_DIR }}
+        run: npm install
+
+      - name: Klient EVS (podpis Widevine dla Spotify)
+        run: python -m pip install castlabs-evs
+
+      - name: Budowanie exe
+        working-directory: ${{ env.APP_DIR }}
+        run: npm run dist
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVS_USER: ${{ secrets.EVS_USER }}
+          EVS_PASSWORD: ${{ secrets.EVS_PASSWORD }}
+
+      - name: Lista zbudowanych plikow
+        working-directory: ${{ env.APP_DIR }}
+        run: dir dist
+
+      - name: Odczytaj wersje
+        shell: bash
+        working-directory: ${{ env.APP_DIR }}
+        run: echo "VERSION=$(node -p "require('./package.json').version")" >> "$GITHUB_ENV"
+
+      - name: Opublikuj w Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.VERSION }}
+          name: Aurelune ${{ env.VERSION }}
+          files: ${{ env.APP_DIR }}/dist/*.exe

@@ -1,10 +1,8 @@
-# Aurelune 2.0
+# Float
 
-**Aurelune** — przeglądarka jak światło przez szkło. (Dawniej „Glass Browser”.)
-Nazwa łączy łacińskie *aurum / aura* (złoty blask) z francuskim *lune* (księżyc).
-
-Aplikacja Electron (Chromium) na Windows. Interfejs w stylu „unified toolbar”: jeden czysty pasek narzędzi
-z wyśrodkowanym polem adresu, pasek kart pod spodem, wysuwany panel boczny, mleczne szkło i dużo płynnych animacji.
+**Float** — przeglądarka jak światło przez szkło. Aplikacja Electron (Chromium) na Windows:
+jeden czysty pasek narzędzi, wyśrodkowane pole adresu, panel boczny, mleczne szkło i płynne animacje.
+Repozytorium: https://github.com/Hubert3231/Float
 
 ## Uruchomienie
 
@@ -14,38 +12,47 @@ npm start          (albo start.bat)
 npm run dist       (albo build.bat — instalator i wersja przenośna w folderze dist)
 ```
 
-## Najważniejsze funkcje
+## Spotify i DRM (Widevine) — konfiguracja jednorazowa
 
-**Wygląd i animacje**
-- Motywy: *Automatyczny* (jasny/nocny wg systemu), *Aurelune jasny*, *Aurelune nocny* + stare motywy szklane.
-- Pasek kart pojawia się automatycznie przy 2+ kartach (animowana zmiana wysokości), karty wjeżdżają i zwijają się przy zamykaniu.
-- Pole adresu pokazuje samą domenę, rozszerza się przy edycji, ma postęp ładowania wypełniający pole.
-- Podświetlenie podążające za kursorem, sprężyste przyciski, płynny panel boczny (okno i widok strony animowane razem).
-- Komunikaty (np. „Skopiowano link”) wysuwają się w polu adresu zamiast okienek.
+Float używa Electrona castLabs z Widevine (pobiera go `scripts/get-castlabs.js`). Spotify w przeglądarce
+odrzuca jednak licencję, gdy Electron nie ma **podpisu produkcyjnego VMP** — wtedy gra tylko reklamy.
+Podpis jest darmowy (konto EVS castLabs), robi się go raz:
 
-**Karty i widoki**
-- **Przegląd kart** (Ctrl+Shift+\\) — siatka miniatur z wyszukiwarką i zamykaniem.
-- **Grupy kart** z kolorami i nazwami (zwijane, zapamiętywane między sesjami).
-- **Podział widoku** (Ctrl+Alt+S) — dwie strony obok siebie.
-- Przypinanie, wyciszanie, duplikowanie, sortowanie według witryn, zamykanie duplikatów.
-- **Panel boczny** (Ctrl+B): Karty + Ulubione, Zakładki, Lista czytelnicza, Historia (z wyszukiwaniem).
+1. Zainstaluj Pythona (https://www.python.org/downloads/, zaznacz „Add to PATH”).
+2. Uruchom **`setup-drm.bat`** — skrypt zainstaluje `castlabs-evs`, założy konto EVS (na e-mail przyjdzie kod),
+   podpisze Electrona i sprawdzi podpis.
+3. Od tej pory każde `npm start` samo odświeża podpis (`scripts/sign-dev.js`).
 
-**Wyszukiwanie**
-- **Smart Search**: podpowiedzi z kart, zakładek, historii i listy czytelniczej, autouzupełnianie domen, kalkulator
-  (np. `12*(3+4)`), podpowiedzi wyszukiwarki (można wyłączyć), Ulubione pod pustym polem.
-- **Paleta poleceń** (Ctrl+K) — ponad 50 poleceń, karty i zakładki w jednym miejscu.
+Instalator budowany lokalnie lub w GitHub Actions podpisuje się automatycznie, gdy ustawisz sekrety
+`EVS_USER` i `EVS_PASSWORD` (Settings → Secrets and variables → Actions).
+Spotify jest zawsze wyłączony z blokowania reklam i trackerów, żeby muzyka grała bez zacięć.
 
-**Czytanie i strony**
-- **Tryb czytania** (Ctrl+Alt+R): czcionka, rozmiar, motyw jasny/sepia/ciemny, pasek postępu.
-- **Lista czytelnicza** (Ctrl+Shift+D) z oznaczaniem przeczytanych.
-- **Czytaj na głos**, **Obraz w obrazie**, **Ciemna strona** (zapamiętywana dla witryny), powiększenie zapamiętywane dla witryny.
-- Zrzuty ekranu (widoczna część / cała strona, do pliku lub schowka), zapis do PDF, udostępnianie linku.
-- Menu strony: uprawnienia witryny (kamera, mikrofon, lokalizacja, powiadomienia).
+## Blokowanie reklam (uBlock Origin)
 
-**Prywatność**
-- **Raport prywatności**: blokady na bieżącej stronie, wykres z 7 dni, przełączniki per witryna.
-- Blokowanie reklam i trackerów (silnik Ghostery), tryb „Tylko HTTPS” z awaryjnym wyjściem, karty prywatne.
-- Strona startowa z kartami: raport prywatności, lista czytelnicza, często odwiedzane.
+Domyślnie działają listy: uBlock filters (filters, badware, privacy, quick-fixes, unbreak, resource-abuse), EasyList,
+EasyPrivacy, Peter Lowe i polskie filtry MajkiIT — każda z zapasowym źródłem, więc awaria jednej nie wyłącza reszty.
+Działają też filtry kosmetyczne (ukrywanie elementów) i skryptlety uBO. Opcjonalnie: listy uciążliwości
+(banery cookies, nakładki). Stan list i przycisk „Zaktualizuj listy teraz”: Ustawienia → Prywatność i blokowanie.
+
+## Aktualizacje z GitHuba
+
+Float sprawdza wydania w `Hubert3231/Float` po starcie i co 6 godzin (można wyłączyć), pyta o zgodę, pobiera instalator,
+weryfikuje SHA-256 (gdy GitHub je podaje) i instaluje po zamknięciu. Ręcznie: menu `⋯` → „Sprawdź aktualizacje”.
+
+Jak wydać nową wersję:
+1. Podnieś `version` w `package.json` (np. `2.1.1`) i wypchnij na `main`.
+2. Workflow „Build Windows exe” zbuduje `Float-<wersja>-setup.exe` oraz `-portable.exe` i opublikuje wydanie `v<wersja>`.
+3. Zainstalowane kopie Float zaproponują aktualizację. (Wersja przenośna pokaże pobrany plik do podmiany.)
+
+## Funkcje
+
+- **Wygląd:** motywy Automatyczny / Float jasny / Float nocny (+ klasyczne szklane), pasek kart widoczny od dwóch kart,
+  własne menu zamiast natywnego, ikony w stylu Safari, animacje kart, panelu, nakładek i strony startowej.
+- **Karty:** przegląd z miniaturami (Ctrl+Shift+\\), grupy kolorowe, podział widoku, sortowanie, zamykanie duplikatów.
+- **Wyszukiwanie:** Smart Search z kalkulatorem, paleta poleceń (Ctrl+K).
+- **Czytanie:** tryb czytania, lista czytelnicza, czytaj na głos, obraz w obrazie, ciemna strona, zoom per witryna.
+- **Narzędzia:** zrzuty ekranu (także całej strony), PDF, udostępnianie, uprawnienia witryny.
+- **Prywatność:** raport prywatności, blokowanie z listami uBO, tryb „Tylko HTTPS”, karty prywatne.
 
 ## Skróty
 
@@ -58,12 +65,10 @@ npm run dist       (albo build.bat — instalator i wersja przenośna w folderze
 | Ctrl+Alt+R / D / L / P / S | Tryb czytania / ciemna strona / czytaj na głos / PiP / podział widoku |
 | Ctrl+Shift+D | Do listy czytelniczej |
 | Ctrl+Shift+S / C | Zrzut ekranu → plik / schowek |
-| Ctrl+Shift+U | Menu strony |
 | Ctrl+T / W / Shift+T | Nowa / zamknij / przywróć kartę |
 
 ## Uwagi
 
-- Dane (ustawienia, historia, zakładki) są w `%APPDATA%\Aurelune`. Przy pierwszym uruchomieniu dane ze starego folderu
-  `Glass Browser` są kopiowane automatycznie.
-- Adresy wewnętrzne: `aurelune://settings`, `aurelune://library`, `aurelune://welcome` (stare `glass://` nadal działają).
+- Dane są w `%APPDATA%\Float`. Przy pierwszym uruchomieniu dane ze starych folderów („Aurelune”, „Glass Browser”) są kopiowane.
+- Adresy wewnętrzne: `float://settings`, `float://library`, `float://welcome` (stare `aurelune://` i `glass://` nadal działają).
 - Podpowiedzi wyszukiwarki wysyłają wpisywany tekst do wybranej wyszukiwarki — wyłączysz je w Ustawienia → Funkcje.

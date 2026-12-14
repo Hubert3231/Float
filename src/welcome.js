@@ -24,7 +24,7 @@
       case 'hello':
         return h('div', { class: 'step hero' },
           h('span', { class: 'glogo' }),
-          h('h1', { text: 'Witaj w Aurelune' }),
+          h('h1', { text: 'Witaj w Float' }),
           h('div', { class: 'tagline', text: 'Przeglądarka jak światło przez szkło' }),
           h('p', { class: 'lead', text: 'Lekka, elegancka przeglądarka z blokowaniem reklam i trackerów, trybem czytania, podziałem widoku i paletą poleceń. Ustawimy kilka rzeczy — zajmie to minutę.' }));
       case 'theme': {

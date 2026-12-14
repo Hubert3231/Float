@@ -10,7 +10,7 @@
     tabs: [], groups: [], split: null, activeId: null, url: '', canBack: false, canForward: false, loading: false, bookmarked: false, inReading: false, reading: [],
     isPrivate: false, blocked: 0, blockerOn: true, downloads: { total: 0, active: 0 }, findOpen: false, prompt: null, bmBar: false, bookmarks: [],
     translate: { can: false, on: false, busy: false }, page: { web: false, secure: false, zoom: 100, dark: false, reader: false, speaking: false, perms: {} }, tabBar: false,
-    ui: { theme: 'aurelune', accent: '#5a67f2', fx: 'full', sidebar: false, sidebarTab: 'tabs', pinned: [], searchName: 'DuckDuckGo', urlDisplay: 'host' },
+    ui: { theme: 'float', accent: '#5a67f2', fx: 'full', sidebar: false, sidebarTab: 'tabs', pinned: [], searchName: 'DuckDuckGo', urlDisplay: 'host' },
   };
   window.AUR = { get state() { return state; }, send, $, onState: [] };
 
@@ -567,11 +567,10 @@
   $('newtab').addEventListener('click', () => send('tab:new'));
   $('newtab-top').addEventListener('click', () => send('tab:new'));
   $('sb-new').addEventListener('click', () => send('tab:new'));
-  $('dl').addEventListener('click', () => send('tab:open', 'aurelune://library#downloads'));
+  $('dl').addEventListener('click', () => send('tab:open', 'float://library#downloads'));
   $('sb-toggle').addEventListener('click', () => send('cmd:run', 'sidebar'));
   $('sb-settings').addEventListener('click', () => send('settings:open'));
   $('split-x').addEventListener('click', () => send('cmd:run', 'unsplit'));
-  $('menu').addEventListener('click', () => { const r = $('menu').getBoundingClientRect(); send('menu:open', r.right - 4, r.bottom + 2); });
 
   tabsEl.addEventListener('wheel', (e) => {
     const n = state.tabs.length; if (n < 2) return;

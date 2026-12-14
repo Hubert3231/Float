@@ -12,6 +12,7 @@ const Settings = require('./settings');
 const Blocker = require('./blocker');
 const Permissions = require('./permissions');
 const Features = require('./features');
+const Updater = require('./updater');
 
 // ---------- stałe ----------
 const TOOLBAR_H = { compact: 46, normal: 52, comfy: 58 };
@@ -28,15 +29,15 @@ const V = { sb: 0, tb: 0 }; // wartości animowane: szerokość paska bocznego i
 const chromeH = () => toolbarH() + Math.round(V.tb);
 const INTERNAL_BASE = pathToFileURL(__dirname).href.replace(/\/?$/, '/');
 const PAGES = ['newtab', 'settings', 'welcome', 'library'];
-const DARK_THEMES = ['aurelune-night', 'glass-dark', 'black', 'dusk', 'ocean', 'forest', 'nord', 'mocha'];
-const GLASS_THEMES = ['aurelune', 'aurelune-night', 'crystal', 'glass-light', 'glass-dark', 'frosted', 'dusk', 'ocean', 'forest', 'sakura'];
+const DARK_THEMES = ['float-night', 'glass-dark', 'black', 'dusk', 'ocean', 'forest', 'nord', 'mocha'];
+const GLASS_THEMES = ['float', 'float-night', 'crystal', 'glass-light', 'glass-dark', 'frosted', 'dusk', 'ocean', 'forest', 'sakura'];
 const THEME_BG = {
-  aurelune: '#f1f1f3', 'aurelune-night': '#1c1c1f',
+  float: '#f1f1f3', 'float-night': '#1c1c1f',
   'glass-light': '#dfe8f5', 'glass-dark': '#1a2030', frosted: '#dde1e8', black: '#000000', white: '#e6e8eb',
   crystal: '#e4ecf9', dusk: '#1e1630', ocean: '#0e2230', forest: '#10241a', sakura: '#fbeaf1', nord: '#2e3440', mocha: '#181210',
 };
 const PRIVATE_PARTITION = 'gb-private';
-const resolveTheme = (t) => (t === 'auto' ? (nativeTheme.shouldUseDarkColors ? 'aurelune-night' : 'aurelune') : t);
+const resolveTheme = (t) => (t === 'auto' ? (nativeTheme.shouldUseDarkColors ? 'float-night' : 'float') : t);
 const CALL_SITES = [
   'https://www.messenger.com', 'https://www.facebook.com', 'https://web.whatsapp.com',
   'https://discord.com', 'https://meet.google.com', 'https://teams.microsoft.com',
@@ -100,7 +101,7 @@ function displayURL(url) {
   const i = internalInfo(url);
   if (!i) return url;
   if (i.name === 'newtab') return '';
-  return 'aurelune://' + i.name + (i.rest.startsWith('#') ? i.rest : '');
+  return 'float://' + i.name + (i.rest.startsWith('#') ? i.rest : '');
 }
 
 // Pliki lokalne (PDF, MP3, obrazy…) – otwierane z menu, z linii poleceń lub po wpisaniu ścieżki.
@@ -129,7 +130,7 @@ async function openFileDialog() {
 function toURL(input) {
   const s = String(input || '').trim();
   if (!s) return NEWTAB_URL;
-  const g = s.match(/^(?:aurelune|glass):\/\/(\w+)\/?(#.*)?$/i);
+  const g = s.match(/^(?:float|aurelune|glass):\/\/(\w+)\/?(#.*)?$/i);
   if (g) return PAGES.includes(g[1].toLowerCase()) ? pageURL(g[1].toLowerCase(), g[2] || '') : NEWTAB_URL;
   if (/^https?:\/\//i.test(s) || s === 'about:blank') return s;
   const fileUrl = localFileURL(s);
@@ -214,6 +215,7 @@ function snapshot() {
       perms: (origin && s.sitePerms[origin]) || {},
     },
     httpsOnly: !!s.httpsOnly,
+    update: (() => { const u = Updater.get(); return { state: u.state, version: u.version, progress: u.progress, current: u.current }; })(),
     tabBar: tabBarOn(),
     sbW: SIDEBAR_W,
     ui: { theme: resolveTheme(s.theme), themeSetting: s.theme, accent: s.accent, fx: s.fx, tabStyle: s.tabStyle, density: s.density, corner: s.corner, tabWidth: s.tabWidth, sidebarSide: s.sidebarSide, blurAmount: s.blurAmount, glass: GLASS_THEMES.includes(resolveTheme(s.theme)), sidebar: s.sidebar, sidebarTab: s.sidebarTab, pinned: s.pinned, searchName: Settings.searchName(s), urlDisplay: s.urlDisplay, tabBarMode: s.tabBar, roundedPage: s.roundedPage },
@@ -932,7 +934,7 @@ function showMainMenu(x, y) {
     { type: 'separator' },
     { label: 'Ustawienia', accelerator: 'CmdOrCtrl+,', click: () => openInternal('settings') },
     {
-      label: 'Aurelune — przeglądarka jak światło przez szkło', icon: logoIcon(),
+      label: 'Float — przeglądarka jak światło przez szkło', icon: logoIcon(),
       click: () => openInternal('settings', '#about'),
     },
     { label: 'Zakończ', click: () => app.quit() },
@@ -1289,7 +1291,7 @@ function createWindow() {
   win = new BrowserWindow({
     width: 1360, height: 860, minWidth: 720, minHeight: 440,
     show: false,
-    title: 'Aurelune',
+    title: 'Float',
     icon: path.join(__dirname, '..', 'build', 'icon.png'),
     titleBarStyle: 'hidden',
     titleBarOverlay: { color: '#00000000', symbolColor: dark ? '#f2f6fc' : '#1b2430', height: toolbarH() },
@@ -1427,9 +1429,9 @@ ipcMain.handle('ui:invoke', async (e, name, arg) => {
     default: return null;
   }
 });
-ipcMain.handle('info', (e) => (trusted(e) ? { material: !!win.hasMaterial, platform: process.platform } : null));
+ipcMain.handle('info', (e) => (trusted(e) ? { material: !!win.hasMaterial, platform: process.platform, version: app.getVersion() } : null));
 
-// ---------- IPC: strony wewnętrzne (aurelune://) ----------
+// ---------- IPC: strony wewnętrzne (float://) ----------
 function isInternal(e) {
   const url = e.senderFrame ? e.senderFrame.url : e.sender.getURL();
   return !!internalInfo(url) && tabs.some((t) => t.view.webContents === e.sender);
@@ -1457,6 +1459,15 @@ ipcMain.handle('gb:call', async (e, name, arg) => {
     case 'cookies:list': return listCookies();
     case 'cookies:remove': return removeCookies(arg);
     case 'drm:init': return initWidevine();
+    case 'uiOpen': if (['palette', 'overview', 'mainmenu'].includes(String(arg))) uiOpen(String(arg)); return true;
+    case 'run': if (['new-private', 'history', 'downloads', 'settings'].includes(String(arg))) F.run(String(arg)); return true;
+    case 'openUrl': if (/^https:\/\/github\.com\/Hubert3231\/Float(\/|$)/.test(String(arg))) createTab(String(arg)); return true;
+    case 'blocker:status': return require('./adengine').status();
+    case 'blocker:update': return require('./adengine').load(app.getPath('userData'), null, true);
+    case 'update:status': return Updater.get();
+    case 'update:check': return Updater.check(true);
+    case 'update:download': return Updater.download();
+    case 'update:install': return Updater.install();
     case 'wallpaper:pick': return pickWallpaper();
     case 'wallpaper:get': return readWallpaper();
     case 'allowCalls': allowCalls(); return publicSettings();
@@ -1482,24 +1493,56 @@ ipcMain.handle('gb:call', async (e, name, arg) => {
   }
 });
 
-// Przeniesienie danych ze starej nazwy „Glass Browser” (jednorazowo, bez nadpisywania).
+// Przeniesienie danych ze starych nazw („Aurelune”, „Glass Browser”) (jednorazowo, bez nadpisywania).
 function migrateOldData() {
   try {
     const dir = app.getPath('userData');
-    const old = path.join(app.getPath('appData'), 'Glass Browser');
-    if (old === dir || !fs.existsSync(old) || fs.existsSync(path.join(dir, 'settings.json'))) return;
+    if (fs.existsSync(path.join(dir, 'settings.json'))) return;
+    const old = ['Aurelune', 'Glass Browser'].map((n) => path.join(app.getPath('appData'), n)).find((d) => d !== dir && fs.existsSync(d));
+    if (!old) return;
     fs.mkdirSync(dir, { recursive: true });
     for (const f of fs.readdirSync(old)) {
-      if (/^(settings|history|bookmarks)\.json$|^wallpaper\./.test(f)) fs.copyFileSync(path.join(old, f), path.join(dir, f));
+      if (/^(settings|history|bookmarks|reading|session-groups)\.json$|^wallpaper\./.test(f)) fs.copyFileSync(path.join(old, f), path.join(dir, f));
     }
   } catch { /* ignoruj */ }
+}
+
+// ---------- aktualizacje z GitHuba ----------
+let notifiedVersion = '';
+async function autoCheckUpdate() {
+  if (!store.get().autoUpdate) return;
+  const u = await Updater.check(false);
+  if (u.state === 'available' && u.version !== notifiedVersion) {
+    notifiedVersion = u.version;
+    const r = await askUI({ icon: 'info', text: `Dostępna aktualizacja: Float ${u.version}`, detail: `Masz wersję ${u.current}. Pobranie trwa chwilę, a instalacja nie usuwa Twoich danych.`, buttons: [{ id: 'later', label: 'Później' }, { id: 'go', label: 'Pobierz i zainstaluj', primary: true }] });
+    if (r.button === 'go') downloadAndInstallUpdate();
+  }
+}
+async function downloadAndInstallUpdate() {
+  let u = Updater.get();
+  if (u.state !== 'ready') u = await Updater.download();
+  if (u.state === 'ready') {
+    const r = await askUI({ icon: 'info', text: `Float ${u.version} jest gotowy do instalacji`, detail: u.portable ? 'To wersja przenośna — pokażę pobrany plik, podmień nim obecny.' : 'Przeglądarka zamknie się, zainstaluje aktualizację i uruchomi ponownie.', buttons: [{ id: 'later', label: 'Później' }, { id: 'go', label: u.portable ? 'Pokaż plik' : 'Zainstaluj teraz', primary: true }] });
+    if (r.button === 'go') Updater.install();
+  } else if (u.state === 'error') notice('Nie udało się pobrać aktualizacji', u.error);
+}
+async function manualUpdateCheck() {
+  const u = await Updater.check(true);
+  if (u.state === 'available') downloadAndInstallUpdate();
+  else if (u.state === 'ready') downloadAndInstallUpdate();
+  else if (u.state === 'error') F.toast('Nie udało się sprawdzić aktualizacji', 'info');
+  else F.toast('Masz najnowszą wersję Float ' + u.current, 'check');
+}
+function scheduleUpdates() {
+  setTimeout(() => autoCheckUpdate().catch(() => {}), 10000);
+  setInterval(() => autoCheckUpdate().catch(() => {}), 6 * 3600 * 1000);
 }
 
 // ---------- start ----------
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  app.setAppUserModelId('pl.aurelune.app');
+  app.setAppUserModelId('com.hubert3231.float');
   app.on('second-instance', (_e, argv) => {
     if (!win) return;
     if (win.isMinimized()) win.restore();
@@ -1528,11 +1571,14 @@ if (!app.requestSingleInstanceLock()) {
       activateTab, closeTab, togglePin, reopenTab, toggleBmBar, toggleTranslate, toggleBookmark, clearData,
       store: () => store.get(), applySettings, bookmarks: () => bookmarks, history: () => history, searchName: () => Settings.searchName(store.get()),
       isAllowed: Blocker.isAllowed,
+      updateCheck: manualUpdateCheck,
     });
     nativeTheme.on('updated', () => { if (store.get().theme === 'auto') afterSettings(); });
     installSession(session.defaultSession);
     installSession(session.fromPartition(PRIVATE_PARTITION));
-    require('./adengine').load(app.getPath('userData'));
+    require('./adengine').load(app.getPath('userData'), { getSettings: () => store.get(), isAllowed: Blocker.isAllowed, sessions: [session.defaultSession, session.fromPartition(PRIVATE_PARTITION)] });
+    Updater.onChange(() => { push(); broadcastSettings(); });
+    scheduleUpdates();
     buildAppMenu();
     createWindow();
     setInterval(sleepTabs, 60000);

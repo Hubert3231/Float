@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul
-title Aurelune - budowanie
+title Float - budowanie
 cd /d "%~dp0"
 
 where node >nul 2>nul
@@ -19,7 +19,7 @@ if errorlevel 1 ( echo Blad podczas budowania. & pause & exit /b 1 )
 
 echo.
 echo Gotowe! Pliki znajdziesz w folderze "dist":
-echo   Aurelune-2.0.0-setup.exe      - instalator
-echo   Aurelune-2.0.0-portable.exe  - wersja przenosna (bez instalacji)
+echo   Float-2.0.0-setup.exe      - instalator
+echo   Float-2.0.0-portable.exe  - wersja przenosna (bez instalacji)
 start "" "%~dp0dist"
 pause

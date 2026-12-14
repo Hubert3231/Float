@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pl" data-theme="aurelune">
+<html lang="pl" data-theme="float">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: http: https:; style-src 'self'; script-src 'self'">
@@ -12,24 +12,32 @@
 <body class="nt">
 <div class="nt-bg" aria-hidden="true"><i></i><i></i><i></i></div>
 <main>
-  <div class="greet" id="greet"></div>
-  <div class="clock" id="clock"></div>
-  <div class="date" id="date"></div>
+  <header class="hero">
+    <div class="orb" aria-hidden="true"><span class="glogo"></span></div>
+    <div class="greet" id="greet"></div>
+    <div class="clock" id="clock"></div>
+    <div class="date" id="date"></div>
+  </header>
   <form id="f" autocomplete="off">
     <svg viewBox="0 0 20 20" width="20" height="20"><circle cx="9" cy="9" r="5.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m13.200 13.200 3.800 3.800" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
     <input id="q" autofocus spellcheck="false" placeholder="Szukaj lub wpisz adres" aria-label="Szukaj lub wpisz adres">
+    <kbd class="hint" title="Paleta poleceń">Ctrl K</kbd>
   </form>
   <div class="nt-h" id="h-fav" hidden>Ulubione</div>
   <div class="tiles" id="tiles"></div>
   <div class="ncards" id="cards">
     <section class="ncard" id="c-privacy" hidden>
-      <div class="nc-head"><span class="nc-ico">&#9919;</span><b>Raport prywatności</b></div>
+      <div class="nc-head"><span class="nc-ico" data-i="shield"></span><b>Raport prywatności</b></div>
       <div class="nc-big"><span id="pv-week">0</span><small>zablokowanych w ostatnich 7 dniach</small></div>
       <div class="nc-chart" id="pv-chart"></div>
     </section>
     <section class="ncard" id="c-reading" hidden>
-      <div class="nc-head"><span class="nc-ico">&#9733;</span><b>Lista czytelnicza</b></div>
+      <div class="nc-head"><span class="nc-ico" data-i="glasses"></span><b>Lista czytelnicza</b></div>
       <div class="nc-list" id="rd-list"></div>
+    </section>
+    <section class="ncard" id="c-quick">
+      <div class="nc-head"><span class="nc-ico" data-i="sparkle"></span><b>Szybkie akcje</b></div>
+      <div class="qa" id="qa"></div>
     </section>
   </div>
   <div class="nt-h" id="h-freq" hidden>Często odwiedzane</div>
@@ -40,6 +48,7 @@
   <button class="pill link" id="wp-pick">Wybierz tapetę z dysku</button>
   <button class="pill link" id="settings">Ustawienia</button>
 </div>
+<script src="icons.js"></script>
 <script src="common.js"></script>
 <script src="newtab.js"></script>
 </body>

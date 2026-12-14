@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="pl" data-theme="aurelune">
+<html lang="pl" data-theme="float">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: http: https:; style-src 'self' 'unsafe-inline'; script-src 'self'">
-<title>Aurelune</title>
+<title>Float</title>
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="overlay.css">
@@ -56,15 +56,15 @@
       <div class="tb-right">
         <button id="dl" class="tbtn glow" title="Pobrane (Ctrl+J)" aria-label="Pobrane" hidden><span class="ico" data-i="download"></span></button>
         <button id="share" class="tbtn glow" title="Udostępnij" aria-label="Udostępnij"><span class="ico" data-i="share"></span></button>
-        <button id="newtab-top" class="tbtn glow" title="Nowa karta (Ctrl+T)" aria-label="Nowa karta"><span class="ico" data-i="plus"></span></button>
+        <button id="newtab-top" class="tbtn glow" title="Nowa karta (Ctrl+T)" aria-label="Nowa karta"><span class="ico" data-i="plus" data-s="22"></span></button>
         <button id="overview" class="tbtn glow" title="Przegląd kart (Ctrl+Shift+\)" aria-label="Przegląd kart"><span class="ico" data-i="tabs"></span></button>
-        <button id="menu" class="tbtn glow" title="Menu" aria-label="Menu"><span class="ico" data-i="menu"></span></button>
+        <button id="menu" class="tbtn glow" title="Więcej" aria-label="Menu"><span class="ico" data-i="menu"></span></button>
       </div>
     </div>
 
     <div id="tabbar">
       <div id="tabs" role="tablist"></div>
-      <button id="newtab" class="tbtn small glow" title="Nowa karta (Ctrl+T)" aria-label="Nowa karta"><span class="ico" data-i="plus"></span></button>
+      <button id="newtab" class="tbtn small glow" title="Nowa karta (Ctrl+T)" aria-label="Nowa karta"><span class="ico" data-i="plus" data-s="20"></span></button>
     </div>
 
     <div id="promptbar" role="alertdialog" hidden></div>
@@ -87,6 +87,7 @@
       <div id="ov-pagemenu" class="ovp pop" hidden></div>
       <div id="ov-share" class="ovp pop" hidden></div>
       <div id="ov-privacy" class="ovp pop" hidden></div>
+      <div id="ov-mainmenu" class="ovp pop" hidden></div>
     </div>
   </div>
 </div>

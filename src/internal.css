@@ -1,4 +1,4 @@
-/* Wspólny styl stron wewnętrznych Aurelune (aurelune://...) */
+/* Wspólny styl stron wewnętrznych Float (float://...) */
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { background: var(--page-bg); background-attachment: fixed; }
@@ -169,15 +169,15 @@ html { transition: background-color .35s, color .35s; }
 .mini.t-crystal .bar { background: rgba(255, 255, 255, .5); } .mini.t-crystal .bar b { background: rgba(255, 255, 255, .8); border-radius: 10px; }
 .mini.t-crystal .body { background: rgba(255, 255, 255, .22); margin: 0 6px 6px; border-radius: 10px; }
 
-/* miniatury motywów Aurelune */
-.mini.t-aurelune { background: linear-gradient(135deg, #dfe3ff, #e9ddff); }
-.mini.t-aurelune .strip i { background: rgba(0, 0, 0, .06); } .mini.t-aurelune .strip i:first-child { background: #fff; }
-.mini.t-aurelune .bar { background: rgba(247, 247, 249, .95); } .mini.t-aurelune .bar b { background: rgba(0, 0, 0, .07); }
-.mini.t-aurelune .body { background: rgba(255, 255, 255, .5); }
-.mini.t-aurelune-night { background: linear-gradient(135deg, #272a5c, #3b2763); }
-.mini.t-aurelune-night .strip i { background: rgba(255, 255, 255, .06); } .mini.t-aurelune-night .strip i:first-child { background: rgba(255, 255, 255, .2); }
-.mini.t-aurelune-night .bar { background: rgba(46, 46, 52, .95); } .mini.t-aurelune-night .bar b { background: rgba(255, 255, 255, .12); }
-.mini.t-aurelune-night .body { background: rgba(255, 255, 255, .04); }
+/* miniatury motywów Float */
+.mini.t-float { background: linear-gradient(135deg, #dfe3ff, #e9ddff); }
+.mini.t-float .strip i { background: rgba(0, 0, 0, .06); } .mini.t-float .strip i:first-child { background: #fff; }
+.mini.t-float .bar { background: rgba(247, 247, 249, .95); } .mini.t-float .bar b { background: rgba(0, 0, 0, .07); }
+.mini.t-float .body { background: rgba(255, 255, 255, .5); }
+.mini.t-float-night { background: linear-gradient(135deg, #272a5c, #3b2763); }
+.mini.t-float-night .strip i { background: rgba(255, 255, 255, .06); } .mini.t-float-night .strip i:first-child { background: rgba(255, 255, 255, .2); }
+.mini.t-float-night .bar { background: rgba(46, 46, 52, .95); } .mini.t-float-night .bar b { background: rgba(255, 255, 255, .12); }
+.mini.t-float-night .body { background: rgba(255, 255, 255, .04); }
 .mini.t-auto { background: linear-gradient(110deg, #dfe3ff 0 50%, #272a5c 50% 100%); }
 .mini.t-auto .strip i { background: rgba(128, 128, 140, .25); } .mini.t-auto .strip i:first-child { background: rgba(255, 255, 255, .8); }
 .mini.t-auto .bar { background: linear-gradient(110deg, rgba(247, 247, 249, .95) 0 50%, rgba(46, 46, 52, .95) 50% 100%); } .mini.t-auto .bar b { background: rgba(128, 128, 140, .3); }

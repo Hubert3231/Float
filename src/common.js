@@ -57,8 +57,8 @@
     },
     THEMES: [
       { id: 'auto', name: 'Automatyczny', sub: 'Jasny lub nocny — jak system' },
-      { id: 'aurelune', name: 'Aurelune jasny', sub: 'Mleczne szkło, miękkie cienie' },
-      { id: 'aurelune-night', name: 'Aurelune nocny', sub: 'Głęboki grafit i poświata' },
+      { id: 'float', name: 'Float jasny', sub: 'Mleczne szkło, miękkie cienie' },
+      { id: 'float-night', name: 'Float nocny', sub: 'Głęboki grafit i poświata' },
       { id: 'crystal', name: 'Kryształ', sub: 'Zaokrąglony, lekko przezroczysty' },
       { id: 'glass-light', name: 'Szkło jasne', sub: 'Przezroczyste, jasne' },
       { id: 'glass-dark', name: 'Szkło ciemne', sub: 'Przezroczyste, ciemne' },

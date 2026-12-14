@@ -1,5 +1,5 @@
 'use strict';
-// Aurelune — funkcje dodatkowe procesu głównego: nakładka z migawką, miniatury kart, lista czytelnicza,
+// Float — funkcje dodatkowe procesu głównego: nakładka z migawką, miniatury kart, lista czytelnicza,
 // tryb czytania, ciemne strony, zrzuty ekranu, PDF, obraz w obrazie, czytanie na głos, grupy kart,
 // podział widoku, podpowiedzi, raport prywatności i paleta poleceń.
 const { app, clipboard, dialog, nativeImage, shell } = require('electron');
@@ -178,12 +178,12 @@ function init(ctx) {
       if (mode === 'full') { try { img = await fullPage(wc); } catch { img = await wc.capturePage(); } } else img = await wc.capturePage();
       if (!img || img.isEmpty()) throw new Error('empty');
       if (mode === 'clip') { clipboard.writeImage(img); toast('Zrzut skopiowany do schowka', 'camera'); return; }
-      const dir = path.join(app.getPath('pictures'), 'Aurelune');
+      const dir = path.join(app.getPath('pictures'), 'Float');
       fs.mkdirSync(dir, { recursive: true });
       const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 19);
       const file = path.join(dir, `Zrzut ${siteKey(wc.getURL()) || 'strona'} ${stamp}.png`);
       fs.writeFileSync(file, img.toPNG());
-      toast('Zapisano zrzut w Obrazy › Aurelune', 'camera');
+      toast('Zapisano zrzut w Obrazy › Float', 'camera');
       lastShot = file;
     } catch { toast('Nie udało się wykonać zrzutu ekranu', 'info'); }
   }
@@ -435,6 +435,7 @@ function init(ctx) {
       }
       case 'https-only': ctx.applySettings({ httpsOnly: !ctx.store().httpsOnly }); break;
       case 'clear-data': ctx.clearData({ history: true, cache: true }).then(() => toast('Wyczyszczono historię i pamięć podręczną', 'trash')); break;
+      case 'update-check': ctx.updateCheck(); break;
       case 'quit': app.quit(); break;
       default: break;
     }

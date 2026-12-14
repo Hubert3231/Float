@@ -2,7 +2,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const THEMES = ['auto', 'aurelune', 'aurelune-night', 'crystal', 'glass-light', 'glass-dark', 'frosted', 'black', 'white', 'dusk', 'ocean', 'forest', 'sakura', 'nord', 'mocha'];
+const THEMES = ['auto', 'float', 'float-night', 'crystal', 'glass-light', 'glass-dark', 'frosted', 'black', 'white', 'dusk', 'ocean', 'forest', 'sakura', 'nord', 'mocha'];
 const PERM_KINDS = ['geolocation', 'camera', 'microphone', 'notifications'];
 const WALLPAPERS = ['default', 'aurora', 'ocean', 'sunset', 'forest', 'candy', 'graphite', 'paper', 'custom'];
 const LANGS = { pl: 'polski', en: 'angielski', de: 'niemiecki', fr: 'francuski', es: 'hiszpański', it: 'włoski', uk: 'ukraiński', cs: 'czeski', ru: 'rosyjski' };
@@ -19,7 +19,7 @@ const ENGINES = {
 
 const DEFAULTS = () => ({
   welcomed: false,
-  uiVersion: 3,
+  uiVersion: 4,
   roundedPage: false,
   theme: 'auto',
   accent: '#5a67f2',
@@ -34,6 +34,7 @@ const DEFAULTS = () => ({
   urlDisplay: 'host',
   suggestOnline: true,
   httpsOnly: false,
+  autoUpdate: true,
   darkSites: [],
   zoomSites: {},
   reader: { font: 'serif', size: 19, theme: 'auto' },
@@ -51,7 +52,7 @@ const DEFAULTS = () => ({
   startup: 'newtab',
   homepage: '',
   askDownload: false,
-  blocker: { enabled: true, ads: true, trackers: true, stripParams: true, gpc: true, engine: true, allow: [] },
+  blocker: { enabled: true, ads: true, trackers: true, stripParams: true, gpc: true, engine: true, annoyances: false, cosmetic: true, allow: [] },
   perms: { geolocation: 'ask', camera: 'ask', microphone: 'ask', notifications: 'ask' },
   sitePerms: {},
   stats: { blocked: 0, daily: {} },
@@ -81,7 +82,9 @@ function sanitize(patch, current) {
   if (!patch || typeof patch !== 'object') return out;
   const p = patch;
   if (isBool(p.welcomed)) out.welcomed = p.welcomed;
-  if (THEMES.includes(p.theme)) out.theme = p.theme;
+  const OLD_THEME = { aurelune: 'float', 'aurelune-night': 'float-night' };
+  const themeIn = OLD_THEME[p.theme] || p.theme;
+  if (THEMES.includes(themeIn)) out.theme = themeIn;
   if (isStr(p.accent, 7) && /^#[0-9a-f]{6}$/i.test(p.accent)) out.accent = p.accent.toLowerCase();
   if (p.fx === 'full' || p.fx === 'low') out.fx = p.fx;
   if (p.search === 'custom' || ENGINES[p.search]) out.search = p.search;
@@ -105,6 +108,7 @@ function sanitize(patch, current) {
   if (['tabs', 'bookmarks', 'reading', 'history'].includes(p.sidebarTab)) out.sidebarTab = p.sidebarTab;
   if (isBool(p.suggestOnline)) out.suggestOnline = p.suggestOnline;
   if (isBool(p.httpsOnly)) out.httpsOnly = p.httpsOnly;
+  if (isBool(p.autoUpdate)) out.autoUpdate = p.autoUpdate;
   if (Array.isArray(p.darkSites)) out.darkSites = [...new Set(p.darkSites.filter(isHost).map((x) => x.toLowerCase()))].slice(0, 500);
   if (p.zoomSites && typeof p.zoomSites === 'object' && !Array.isArray(p.zoomSites)) {
     const z = {};
@@ -144,7 +148,7 @@ function sanitize(patch, current) {
 
   if (p.blocker && typeof p.blocker === 'object') {
     const b = {};
-    for (const k of ['enabled', 'ads', 'trackers', 'stripParams', 'gpc', 'engine']) if (isBool(p.blocker[k])) b[k] = p.blocker[k];
+    for (const k of ['enabled', 'ads', 'trackers', 'stripParams', 'gpc', 'engine', 'annoyances', 'cosmetic']) if (isBool(p.blocker[k])) b[k] = p.blocker[k];
     if (Array.isArray(p.blocker.allow)) {
       b.allow = [...new Set(p.blocker.allow.filter(isHost).map((h) => h.toLowerCase()))].slice(0, 500);
     }
@@ -184,7 +188,12 @@ function createStore(dir) {
     if (ver < 2) { // 1.0.7: brak domyślnych skrótów w pasku bocznym
       data.pinned = (data.pinned || []).filter((x) => !['messenger', 'whatsapp', 'discord', 'youtube'].includes(x.id));
     }
-    if (ver < 3) { // 2.0: nowy wygląd (Aurelune) — jednorazowo wymuszamy nowe domyślne ustawienia wyglądu
+    if (ver < 4) { // 2.1: nazwa Float — stare identyfikatory motywów Aurelune
+      if (data.theme === 'aurelune') data.theme = 'float';
+      if (data.theme === 'aurelune-night') data.theme = 'float-night';
+      migrated = true;
+    }
+    if (ver < 3) { // 2.0: nowy wygląd (Float) — jednorazowo wymuszamy nowe domyślne ustawienia wyglądu
       data.theme = 'auto'; data.roundedPage = false; data.accent = '#5a67f2'; data.sidebar = false; data.tabBar = 'auto';
       data.tabStyle = 'round'; data.corner = 'soft'; data.density = 'normal'; data.tabWidth = 'normal'; data.bookmarksBar = 'newtab'; migrated = true;
     }

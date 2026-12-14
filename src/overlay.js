@@ -1,12 +1,12 @@
 'use strict';
-// Aurelune — nakładki w oknie przeglądarki: podpowiedzi (Smart Search), paleta poleceń, przegląd kart,
+// Float — nakładki w oknie przeglądarki: podpowiedzi (Smart Search), paleta poleceń, przegląd kart,
 // menu strony, udostępnianie i raport prywatności. Strona jest na czas nakładki zastąpiona migawką.
 (() => {
   const A = window.AUR;
   const { $, send } = A;
   const IC = window.IC;
   const veil = $('veil'), snaps = $('snaps'), scrim = $('scrim'), urlEl = $('url'), urlbar = $('urlbar');
-  const P = { suggest: $('ov-suggest'), palette: $('ov-palette'), overview: $('ov-overview'), pagemenu: $('ov-pagemenu'), share: $('ov-share'), privacy: $('ov-privacy') };
+  const P = { suggest: $('ov-suggest'), palette: $('ov-palette'), overview: $('ov-overview'), pagemenu: $('ov-pagemenu'), share: $('ov-share'), privacy: $('ov-privacy'), mainmenu: $('ov-mainmenu') };
   const O = { kind: null, ready: false, wantKind: null };
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
   const txt = (tag, cls, t) => { const e = document.createElement(tag); if (cls) e.className = cls; e.textContent = t; return e; };
@@ -48,6 +48,7 @@
     else if (kind === 'pagemenu') buildPageMenu();
     else if (kind === 'share') buildShare();
     else if (kind === 'privacy') buildPrivacy();
+    else if (kind === 'mainmenu') buildMainMenu();
   }
   function close(opts) {
     if (!O.kind) return;
@@ -65,7 +66,7 @@
     if (e.key === 'Escape' && O.kind && O.kind !== 'suggest') { e.preventDefault(); close(); }
     if (e.key === 'Escape' && O.kind === 'suggest') { urlEl.value = A.state.url; close(); send('ui:focus-page'); }
   }, true);
-  window.api.onUiOpen((k) => { if (k === 'palette') open('palette'); else if (k === 'overview') open('overview'); else if (k === 'pagemenu') { open('pagemenu'); } else if (k === 'share') open('share'); else if (k === 'privacy') open('privacy'); });
+  window.api.onUiOpen((k) => { if (k === 'palette') open('palette'); else if (k === 'overview') open('overview'); else if (k === 'pagemenu') { open('pagemenu'); } else if (k === 'share') open('share'); else if (k === 'privacy') open('privacy'); else if (k === 'mainmenu') open('mainmenu'); });
 
   // pozycjonowanie dymków pod przyciskiem
   function anchor(panel, btn, align) {
@@ -191,9 +192,9 @@
     ['Znajdź na stronie', 'search', 'find', 'Ctrl+F'], ['Powiększ', 'plus', 'zoom-in', 'Ctrl +'], ['Pomniejsz', 'back', 'zoom-out', 'Ctrl −'], ['Rozmiar domyślny', 'reload', 'zoom-reset', 'Ctrl+0'],
     ['Kopiuj link', 'link', 'copy-url'], ['Kopiuj link jako Markdown', 'link', 'copy-md'], ['Wyślij link e-mailem', 'mail', 'mail-url'],
     ['Raport prywatności', 'shield', '#privacy'], ['Blokowanie reklam: włącz / wyłącz', 'shield', 'block-global'], ['Blokowanie na tej witrynie: przełącz', 'shield', 'block-site'], ['Tryb „tylko HTTPS”: przełącz', 'lock', 'https-only'],
-    ['Motyw: automatyczny', 'sparkle', 'theme:auto'], ['Motyw: Aurelune jasny', 'sun', 'theme:aurelune'], ['Motyw: Aurelune nocny', 'moon', 'theme:aurelune-night'],
+    ['Motyw: automatyczny', 'sparkle', 'theme:auto'], ['Motyw: Float jasny', 'sun', 'theme:float'], ['Motyw: Float nocny', 'moon', 'theme:float-night'],
     ['Historia', 'history', 'history', 'Ctrl+H'], ['Pobrane', 'download', 'downloads', 'Ctrl+J'], ['Ustawienia', 'gear', 'settings', 'Ctrl+,'], ['Wyczyść historię i pamięć podręczną', 'trash', 'clear-data'],
-    ['Pełny ekran', 'sidebar', 'fullscreen', 'F11'], ['Narzędzia deweloperskie', 'cmd', 'devtools', 'F12'], ['Zakończ Aurelune', 'close', 'quit'],
+    ['Pełny ekran', 'sidebar', 'fullscreen', 'F11'], ['Narzędzia deweloperskie', 'cmd', 'devtools', 'F12'], ['Zakończ Float', 'close', 'quit'],
   ];
   const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l');
   let palSel = 0, palItems = [], palQ = '';
@@ -386,10 +387,68 @@
     p.append(sws);
   }
 
+  // ---------- menu główne (zamiast natywnych „trzech kresek”) ----------
+  function buildMainMenu() {
+    const p = P.mainmenu; p.replaceChildren();
+    anchor(p, $('menu'), 'right');
+    const st = A.state; const web = st.page.web;
+    const tiles = el('div', 'mtiles');
+    [['plus', 'Nowa karta', () => send('tab:new')], ['private', 'Prywatna', () => send('cmd:run', 'new-private')], ['tabs', 'Przegląd', () => setTimeout(() => open('overview'), 30)], ['sidebar', 'Panel', () => send('cmd:run', 'sidebar')]].forEach(([ic, label, fn], i) => {
+      const b = el('button', 'mtile', `<span class="pti">${IC(ic, 22)}</span><span>${label}</span>`); b.style.setProperty('--i', String(i));
+      b.addEventListener('click', () => { close(); fn(); }); tiles.append(b);
+    });
+    p.append(tiles);
+    let n = 0;
+    const list = el('div', 'mlist');
+    const sep = () => list.append(el('div', 'msep'));
+    const item = (ic, label, key, fn, opts) => {
+      const b = el('button', 'mrow'); b.style.setProperty('--i', String(n++));
+      b.innerHTML = `<span class="pti">${IC(ic, 17)}</span><span class="ml">${label}</span>` + (opts && opts.badge ? '<i class="mdot"></i>' : '') + (key ? `<kbd class="sk">${key}</kbd>` : '');
+      if (opts && opts.disabled) b.disabled = true;
+      b.addEventListener('click', () => { if (!(opts && opts.keep)) close(); fn(); });
+      list.append(b);
+      return b;
+    };
+    item('bookmark', 'Zakładki', '', () => send('cmd:run', 'sidebar-tab', 'bookmarks'));
+    item('glasses', 'Lista czytelnicza', 'Ctrl+Shift+D', () => send('cmd:run', 'sidebar-tab', 'reading'));
+    item('history', 'Historia', 'Ctrl+H', () => send('cmd:run', 'history'));
+    item('download', 'Pobrane', 'Ctrl+J', () => send('cmd:run', 'downloads'));
+    sep();
+    item('search', 'Znajdź na stronie', 'Ctrl+F', () => send('cmd:run', 'find'), { disabled: !web });
+    item('split', st.split ? 'Zamknij podział widoku' : 'Podziel widok', 'Ctrl+Alt+S', () => send('cmd:run', st.split ? 'unsplit' : 'split-new'));
+    item('camera', 'Zrzut ekranu', 'Ctrl+Shift+S', () => send('cmd:run', 'shot-file'), { disabled: !web });
+    item('file', 'Zapisz jako PDF…', '', () => send('cmd:run', 'pdf'), { disabled: !web });
+    item('copy', 'Drukuj…', 'Ctrl+P', () => send('cmd:run', 'print'), { disabled: !web });
+    const z = el('div', 'mzoom');
+    let lvl = st.page.zoomLevel || 0;
+    const pct = el('button', 'pct', st.page.zoom + '%');
+    const bump = (d) => { lvl = Math.max(-4, Math.min(5, lvl + d)); pct.textContent = Math.round(Math.pow(1.2, lvl) * 100) + '%'; };
+    const mi = el('button', null, '−'), pl = el('button', null, '+');
+    mi.addEventListener('click', () => { send('cmd:run', 'zoom-out'); bump(-0.5); });
+    pl.addEventListener('click', () => { send('cmd:run', 'zoom-in'); bump(0.5); });
+    pct.addEventListener('click', () => { send('cmd:run', 'zoom-reset'); lvl = 0; pct.textContent = '100%'; });
+    z.append(el('span', 'pti', IC('zoom', 17)), txt('span', 'ml', 'Powiększenie'), mi, pct, pl);
+    if (web) list.append(z);
+    sep();
+    item('cmd', 'Paleta poleceń', 'Ctrl+K', () => setTimeout(() => open('palette'), 30));
+    item('bookmark', st.bmBar ? 'Ukryj pasek zakładek' : 'Pokaż pasek zakładek', 'Ctrl+Shift+B', () => send('cmd:run', 'bmbar'));
+    item('sidebar', 'Pełny ekran', 'F11', () => send('cmd:run', 'fullscreen'));
+    item('layers', 'Narzędzia deweloperskie', 'F12', () => send('cmd:run', 'devtools'), { disabled: !web });
+    sep();
+    item('gear', 'Ustawienia', 'Ctrl+,', () => send('cmd:run', 'settings'));
+    const u = st.update || {};
+    const hasUpd = u.state === 'available' || u.state === 'ready';
+    item('update', hasUpd ? `Zainstaluj aktualizację ${u.version}` : 'Sprawdź aktualizacje', '', () => send('cmd:run', 'update-check'), { badge: hasUpd });
+    item('close', 'Zakończ Float', '', () => send('cmd:run', 'quit'));
+    p.append(list);
+    p.append(txt('div', 'mver', 'Float ' + (u.current || '')));
+  }
+
   // ---------- przyciski w pasku ----------
   $('pagebtn').addEventListener('click', () => open('pagemenu'));
   $('share').addEventListener('click', () => open('share'));
   $('shield').addEventListener('click', () => open('privacy'));
   $('overview').addEventListener('click', () => open('overview'));
+  $('menu').addEventListener('click', () => open('mainmenu'));
   A.open = open;
 })();

@@ -25,7 +25,7 @@
     if (v) GB.call('open', v);
   });
   $('#wp-pick').addEventListener('click', async () => { const u = await GB.call('wallpaper:pick'); if (u) { wpLoaded = true; document.documentElement.style.setProperty('--wp-img', 'url("' + u + '")'); document.documentElement.dataset.wp = 'custom'; } });
-  $('#settings').addEventListener('click', () => GB.call('openTab', 'aurelune://settings'));
+  $('#settings').addEventListener('click', () => GB.call('openTab', 'float://settings'));
 
   function tile(name, url, icon) {
     const visual = icon
@@ -36,6 +36,25 @@
     if (img) img.addEventListener('error', () => img.replaceWith(GB.letter(name)));
     return t;
   }
+
+  const QA = [['search', 'Paleta poleceń', 'Ctrl+K', ['ui', 'palette']], ['tabs', 'Przegląd kart', 'Ctrl+Shift+\\', ['ui', 'overview']], ['private', 'Karta prywatna', 'Ctrl+Shift+N', ['run', 'new-private']], ['history', 'Historia', 'Ctrl+H', ['run', 'history']], ['download', 'Pobrane', 'Ctrl+J', ['run', 'downloads']], ['gear', 'Ustawienia', 'Ctrl+,', ['run', 'settings']]];
+  $('#qa').replaceChildren(...QA.map(([ic, label, key, act], i) => {
+    const b = h('button', { class: 'qb', onclick: () => GB.call(act[0] === 'ui' ? 'uiOpen' : 'run', act[1]) }, h('span', { class: 'ico', 'data-i': ic, 'data-s': '17' }), h('span', { class: 'ql', text: label }), h('kbd', { text: key }));
+    b.style.setProperty('--i', String(i));
+    return b;
+  }));
+  if (window.fillIcons) window.fillIcons();
+  document.querySelectorAll('.nc-ico[data-i]').forEach((e) => { e.classList.add('ico'); e.dataset.s = '16'; });
+  if (window.fillIcons) window.fillIcons();
+  document.addEventListener('pointermove', (e) => {
+    const t = e.target.closest && e.target.closest('.tile');
+    if (!t) return;
+    const r = t.getBoundingClientRect();
+    t.style.setProperty('--rx', (((e.clientY - r.top) / r.height - 0.5) * -10).toFixed(1) + 'deg');
+    t.style.setProperty('--ry', (((e.clientX - r.left) / r.width - 0.5) * 10).toFixed(1) + 'deg');
+  }, { passive: true });
+  document.addEventListener('pointerout', (e) => { const t = e.target.closest && e.target.closest('.tile'); if (t) { t.style.removeProperty('--rx'); t.style.removeProperty('--ry'); } });
+  $('#f').addEventListener('keydown', (e) => { if (e.ctrlKey && e.key.toLowerCase() === 'k') { e.preventDefault(); GB.call('uiOpen', 'palette'); } });
 
   let wpLoaded = false;
   let cardsDone = false;
@@ -79,13 +98,13 @@
       if (items.length >= home.tilesMax) break;
       if (!seen.has(key)) { seen.add(key); items.push([b.title || key, b.url, '']); }
     }
-    $('#tiles').replaceChildren(...items.map((i) => tile(...i)));
+    $('#tiles').replaceChildren(...items.map((i, n) => { const t = tile(...i); t.style.setProperty('--i', String(n)); return t; }));
     $('#h-fav').hidden = !home.tiles || !items.length;
     if (!cardsDone) { cardsDone = true; cards(s); }
     const st = $('#stat');
     const n = s.stats && s.stats.blocked;
     st.hidden = !(s.blocker.enabled && n > 0 && home.stat);
-    st.textContent = `Aurelune zablokował ${n.toLocaleString('pl-PL')} reklam i trackerów`;
+    st.textContent = `Float zablokował ${n.toLocaleString('pl-PL')} reklam i trackerów`;
   }
 
   async function cards(s) {
@@ -112,12 +131,12 @@
             h('span', { class: 'rd-t', text: r.title || r.url }), h('span', { class: 'rd-h', text: GB.host(r.url) }))));
         }
       }
-      $('#cards').hidden = !any;
+      $('#cards').hidden = false;
       if (home.frequent) {
         const top = (await GB.call('history:top', 8)) || [];
         if (top.length) {
           $('#h-freq').hidden = false; $('#frequent').hidden = false;
-          $('#frequent').replaceChildren(...top.map((t) => tile(t.title.length > 22 ? t.host : t.title, t.url, '')));
+          $('#frequent').replaceChildren(...top.map((t, n) => { const el = tile(t.title.length > 22 ? t.host : t.title, t.url, ''); el.style.setProperty('--i', String(n)); return el; }));
         }
       }
     } catch { /* ignoruj */ }

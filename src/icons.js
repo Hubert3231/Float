@@ -1,23 +1,23 @@
 'use strict';
-// Zestaw ikon Aurelune (kreska 1.8, zaokrąglone zakończenia). window.IC(nazwa, rozmiar) zwraca SVG jako tekst.
+// Zestaw ikon Float (kreska 1.8, zaokrąglone zakończenia). window.IC(nazwa, rozmiar) zwraca SVG jako tekst.
 (() => {
   const P = {
-    sidebar: '<rect x="3.5" y="4.5" width="17" height="15" rx="3.5"/><path d="M9.5 4.5v15"/>',
-    back: '<path d="m14.5 5-7 7 7 7"/>',
-    forward: '<path d="m9.5 5 7 7-7 7"/>',
+    sidebar: '<rect x="3.500" y="4.500" width="17" height="15" rx="3.300"/><path d="M9.600 4.700v14.600"/><path d="M5.800 8.600h1.900M5.800 11.400h1.900" stroke-width="1.300" opacity=".7"/>',
+    back: '<path d="m14.800 4.800-7 7.200 7 7.200"/>',
+    forward: '<path d="m9.200 4.800 7 7.200-7 7.200"/>',
     up: '<path d="m6 14.5 6-6 6 6"/>',
     down: '<path d="m6 9.5 6 6 6-6"/>',
-    reload: '<path d="M19.5 12a7.5 7.5 0 1 1-2.4-5.5"/><path d="M19.5 4.5v4h-4"/>',
-    close: '<path d="m6 6 12 12M18 6 6 18"/>',
-    plus: '<path d="M12 5v14M5 12h14"/>',
-    tabs: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
-    share: '<path d="M12 15V3.5M8 7.5l4-4 4 4"/><path d="M6.5 11H6a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5a2 2 0 0 0-2-2h-.5"/>',
-    menu: '<path d="M4.5 7h15M4.5 12h15M4.5 17h15"/>',
+    reload: '<path d="M19.200 12.600A7.300 7.300 0 1 1 16.600 6.800"/><path d="M16.800 3.600v3.900h-3.900"/>',
+    close: '<path d="m6.500 6.500 11 11M17.500 6.500l-11 11"/>',
+    plus: '<path d="M12 5.200v13.600M5.200 12h13.600"/>',
+    tabs: '<path d="M8.500 6.500A2.500 2.500 0 0 1 11 4h7a2.500 2.500 0 0 1 2.500 2.500v7A2.500 2.500 0 0 1 18 16"/><rect x="3.500" y="8.500" width="12" height="12" rx="2.800"/>',
+    share: '<path d="M12 14.800V3.800M8.300 7.300 12 3.600l3.700 3.700"/><path d="M8.400 10.200H7A2.500 2.500 0 0 0 4.500 12.700v5.800A2.500 2.500 0 0 0 7 21h10a2.500 2.500 0 0 0 2.500-2.500v-5.800a2.500 2.500 0 0 0-2.500-2.500h-1.400"/>',
+    menu: '<circle cx="12" cy="12" r="8.800"/><path d="M8.100 12h.01M12 12h.01M15.900 12h.01" stroke-width="2.600"/>',
     lock: '<rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
     warn: '<path d="M12 4 3 19.5h18z"/><path d="M12 10v4.5M12 17.2v.1"/>',
     search: '<circle cx="11" cy="11" r="6"/><path d="m20 20-4.4-4.4"/>',
     private: '<path d="M3.5 11c1.3-3.6 3-5 4.6-5 1.2 0 1.8.7 3.9.7S14.700 6 15.900 6c1.600 0 3.300 1.400 4.600 5M2.500 11h19"/><circle cx="7.500" cy="16" r="2.600"/><circle cx="16.500" cy="16" r="2.600"/>',
-    star: '<path d="m12 3.500 2.600 5.400 5.900.8-4.300 4.100 1 5.900L12 17l-5.200 2.700 1-5.900-4.300-4.100 5.900-.8z"/>',
+    star: '<path d="m12 3.800 2.400 5.100 5.500.7-4 3.900 1 5.500L12 16.300l-4.900 2.700 1-5.500-4-3.900 5.500-.7z"/>',
     shield: '<path d="M12 3 5 5.800v5.700c0 4.300 3 7.600 7 9.500 4-1.900 7-5.200 7-9.500V5.800z"/><path d="m9 12 2.200 2.200L15.500 10"/>',
     translate: '<path d="M4 5.500h9M8.500 3.500v2M6 5.500c.6 3.500 3 6.400 6.500 8M12 5.500c-.8 4-3.600 7-8 8.500M13.500 20.500l4-9 4 9M15 17.500h5"/>',
     reader: '<path d="M4.500 5.500h15M4.500 10h9M4.500 14.500h15M4.500 19h9"/>',
@@ -55,10 +55,14 @@
     pinpoint: '<path d="M12 21s6.500-5.700 6.500-11A6.500 6.500 0 0 0 5.500 10c0 5.300 6.500 11 6.500 11z"/><circle cx="12" cy="10" r="2.300"/>',
     bell: '<path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 2h-15zM10 20.500a2 2 0 0 0 4 0"/>',
     dot: '<circle cx="12" cy="12" r="2.200"/>',
+    update: '<path d="M12 4v10M8 10.500l4 4 4-4"/><path d="M5 15.500v1A2.500 2.500 0 0 0 7.500 19h9a2.500 2.500 0 0 0 2.500-2.500v-1"/>',
+    music: '<path d="M9 18V6.500l10-2V16"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/>',
+    zoom: '<circle cx="11" cy="11" r="6.500"/><path d="m20 20-4.300-4.300M8.500 11h5M11 8.500v5"/>',
+    layers: '<path d="m12 4 8.500 4.500L12 13 3.500 8.500z"/><path d="m3.500 12.500 8.500 4.500 8.500-4.500M3.500 16l8.500 4.500 8.500-4.500"/>',
   };
   window.IC = (name, size) => {
     const s = size || 20;
-    return `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name] || ''}</svg>`;
+    return `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name] || ''}</svg>`;
   };
   window.IC_NAMES = Object.keys(P);
   window.fillIcons = (root) => {

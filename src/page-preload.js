@@ -1,5 +1,5 @@
 'use strict';
-// Dołączany do każdej karty. Udostępnia API tylko wewnętrznym stronom aplikacji (aurelune://...).
+// Dołączany do każdej karty. Udostępnia API tylko wewnętrznym stronom aplikacji (float://...).
 // Główny proces dodatkowo sprawdza adres nadawcy przy każdym wywołaniu.
 const { contextBridge, ipcRenderer } = require('electron');
 

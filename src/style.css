@@ -1,4 +1,4 @@
-/* Aurelune — pasek przeglądarki: panel boczny, pasek narzędzi, karty (wygląd „unified toolbar”) */
+/* Float — pasek przeglądarki: panel boczny, pasek narzędzi, karty (wygląd „unified toolbar”) */
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; overflow: hidden; }

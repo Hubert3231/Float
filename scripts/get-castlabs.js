@@ -16,7 +16,7 @@ const marker = path.join(dist, '.castlabs-tag');
     try {
       if (fs.readFileSync(marker, 'utf8').trim() === TAG && fs.existsSync(path.join(dist, 'electron.exe'))) { console.log('Electron z Widevine jest już zainstalowany.'); return; }
     } catch { /* brak znacznika – pobieramy */ }
-    const headers = { 'user-agent': 'aurelune-build', accept: 'application/vnd.github+json' };
+    const headers = { 'user-agent': 'float-build', accept: 'application/vnd.github+json' };
     if (process.env.GITHUB_TOKEN) headers.authorization = 'Bearer ' + process.env.GITHUB_TOKEN;
     let url = '';
     try {
@@ -26,7 +26,7 @@ const marker = path.join(dist, '.castlabs-tag');
     } catch { /* spróbujemy bezpośredniego adresu */ }
     if (!url) url = 'https://github.com/castlabs/electron-releases/releases/download/' + encodeURIComponent(TAG) + '/electron-' + TAG + '-win32-x64.zip';
     console.log('Pobieranie Electrona z Widevine:', url);
-    const res = await fetch(url, { headers: { 'user-agent': 'aurelune-build' } });
+    const res = await fetch(url, { headers: { 'user-agent': 'float-build' } });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const zip = path.join(os.tmpdir(), 'castlabs-electron.zip');
     fs.writeFileSync(zip, Buffer.from(await res.arrayBuffer()));

@@ -1,23 +1,24 @@
 {
-  "name": "aurelune",
-  "productName": "Aurelune",
-  "version": "2.0.0",
-  "description": "Aurelune — przeglądarka jak światło przez szkło",
+  "name": "float",
+  "productName": "Float",
+  "version": "2.1.0",
+  "description": "Float — przeglądarka jak światło przez szkło",
   "main": "src/main.js",
-  "author": "Aurelune",
+  "author": "Float",
   "license": "MIT",
   "scripts": {
-    "start": "node scripts/get-castlabs.js && electron .",
+    "start": "node scripts/get-castlabs.js && node scripts/sign-dev.js && electron .",
     "dist": "electron-builder --win --x64 --publish never",
-    "predist": "node scripts/get-castlabs.js"
+    "predist": "node scripts/get-castlabs.js",
+    "drm": "node scripts/setup-drm.js"
   },
   "devDependencies": {
     "electron": "^44.0.0",
     "electron-builder": "^25.1.8"
   },
   "build": {
-    "appId": "pl.aurelune.app",
-    "productName": "Aurelune",
+    "appId": "com.hubert3231.float",
+    "productName": "Float",
     "directories": {
       "output": "dist"
     },
@@ -47,10 +48,10 @@
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
-      "artifactName": "Aurelune-${version}-setup.${ext}"
+      "artifactName": "Float-${version}-setup.${ext}"
     },
     "portable": {
-      "artifactName": "Aurelune-${version}-portable.${ext}"
+      "artifactName": "Float-${version}-portable.${ext}"
     },
     "electronDist": "node_modules/electron/dist",
     "electronVersion": "44.9.3",
@@ -96,7 +97,7 @@
       {
         "provider": "github",
         "owner": "Hubert3231",
-        "repo": "glass-browser"
+        "repo": "Float"
       }
     ],
     "afterSign": "scripts/evs-sign.js"
@@ -106,6 +107,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/Hubert3231/glass-browser.git"
-  }
+    "url": "https://github.com/Hubert3231/Float.git"
+  },
+  "homepage": "https://github.com/Hubert3231/Float"
 }

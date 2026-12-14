@@ -27,7 +27,7 @@ function __aurPick() {
 
 function readerScript(opts) {
   return `(function (opts) {
-  const ID = '__aurelune_reader';
+  const ID = '__float_reader';
   const old = document.getElementById(ID);
   if (old) { old.remove(); document.documentElement.style.overflow = old.__prev || ''; console.debug('${MARK}reader:off'); return 'off'; }
   ${EXTRACT}
@@ -164,7 +164,7 @@ function speakScript() {
   ${EXTRACT}
   let text = String(window.getSelection() || '').trim();
   if (!text) {
-    const rd = document.getElementById('__aurelune_reader');
+    const rd = document.getElementById('__float_reader');
     const a = rd && rd.shadowRoot && rd.shadowRoot.querySelector('article');
     if (a) text = a.innerText;
     else { const el = __aurPick(); text = el ? el.innerText : (document.body ? document.body.innerText : ''); }

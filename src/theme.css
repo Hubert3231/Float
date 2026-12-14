@@ -485,8 +485,8 @@ html[data-fx="low"] .tab .bg { filter: none !important; }
 
 /* Logo: ciemne motywy -> szklana kula biała, jasne -> czarna */
 
-/* ============ Aurelune: nowe motywy (jasny, nocny; „auto” wybiera jeden z nich według systemu) ============ */
-html[data-theme="aurelune"] {
+/* ============ Float: nowe motywy (jasny, nocny; „auto” wybiera jeden z nich według systemu) ============ */
+html[data-theme="float"] {
   color-scheme: light;
   --text: #1d1d1f;
   --text-dim: rgba(29, 29, 31, .58);
@@ -524,7 +524,7 @@ html[data-theme="aurelune"] {
   --good: #1f9d55;
   --danger: #d9435a;
 }
-html[data-theme="aurelune-night"] {
+html[data-theme="float-night"] {
   color-scheme: dark;
   --text: #f2f2f5;
   --text-dim: rgba(242, 242, 245, .6);

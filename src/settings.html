@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="pl" data-theme="aurelune">
+<html lang="pl" data-theme="float">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: http: https:; style-src 'self'; script-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: http: https:; style-src 'self' 'unsafe-inline'; script-src 'self'">
 <title>Ustawienia</title>
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="internal.css">
@@ -12,22 +12,23 @@
 <body>
 <div class="st">
   <nav class="side">
-    <div class="brand"><span class="glogo"></span><div><b>Aurelune</b><span>Jak światło przez szkło</span><span id="ver" class="ver"></span></div></div>
-    <a href="#appearance">Wygląd</a>
-    <a href="#features">Funkcje</a>
-    <a href="#home">Strona startowa</a>
-    <a href="#search">Wyszukiwarka</a>
-    <a href="#sidebar">Panel boczny</a>
-    <a href="#privacy">Prywatność i blokowanie</a>
-    <a href="#permissions">Uprawnienia i rozmowy</a>
-    <a href="#extras">Tłumacz i wydajność</a>
-    <a href="#startup">Uruchamianie i pobieranie</a>
-    <a href="#shortcuts">Skróty klawiszowe</a>
-    <a href="#about">O programie</a>
+    <div class="brand"><span class="glogo"></span><div><b>Float</b><span>Jak światło przez szkło</span><span id="ver" class="ver"></span></div></div>
+    <a href="#appearance"><span class="ni" style="--c:#6d5efc"><span class="ico" data-i="sparkle" data-s="15"></span></span><span>Wygląd</span></a>
+    <a href="#features"><span class="ni" style="--c:#0a84ff"><span class="ico" data-i="layers" data-s="15"></span></span><span>Funkcje</span></a>
+    <a href="#home"><span class="ni" style="--c:#30b0c7"><span class="ico" data-i="home" data-s="15"></span></span><span>Strona startowa</span></a>
+    <a href="#search"><span class="ni" style="--c:#8e8e93"><span class="ico" data-i="search" data-s="15"></span></span><span>Wyszukiwarka</span></a>
+    <a href="#sidebar"><span class="ni" style="--c:#5e5ce6"><span class="ico" data-i="sidebar" data-s="15"></span></span><span>Panel boczny</span></a>
+    <a href="#privacy"><span class="ni" style="--c:#30d158"><span class="ico" data-i="shield" data-s="15"></span></span><span>Prywatność i blokowanie</span></a>
+    <a href="#permissions"><span class="ni" style="--c:#ff9f0a"><span class="ico" data-i="mic" data-s="15"></span></span><span>Uprawnienia i rozmowy</span></a>
+    <a href="#extras"><span class="ni" style="--c:#bf5af2"><span class="ico" data-i="translate" data-s="15"></span></span><span>Tłumacz i wydajność</span></a>
+    <a href="#startup"><span class="ni" style="--c:#64d2ff"><span class="ico" data-i="download" data-s="15"></span></span><span>Uruchamianie i pobieranie</span></a>
+    <a href="#shortcuts"><span class="ni" style="--c:#636366"><span class="ico" data-i="cmd" data-s="15"></span></span><span>Skróty klawiszowe</span></a>
+    <a href="#about"><span class="ni" style="--c:#ff453a"><span class="ico" data-i="info" data-s="15"></span></span><span>O programie i aktualizacje</span></a>
   </nav>
   <main id="content"></main>
 </div>
 <div class="toast" id="toast" role="status"></div>
+<script src="icons.js"></script>
 <script src="common.js"></script>
 <script src="settings-page.js"></script>
 </body>

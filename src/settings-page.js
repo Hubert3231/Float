@@ -39,7 +39,7 @@
     return h('span', {}, input, val);
   }
   function section(id, title, sub, ...kids) {
-    return h('section', { class: 'card', id }, h('h2', { text: title }), sub && h('p', { class: 'sub', text: sub }), ...kids);
+    return h('section', { class: 'card', id }, h('h2', { text: title }), sub && h('p', { class: 'sub', text: sub }), h('div', { class: 'group' }, ...kids));
   }
   function normalizeUrl(v) {
     let s = String(v || '').trim();
@@ -84,7 +84,7 @@
           return pick;
         })())),
       row('Gęstość paska', 'Wysokość paska z adresem: kompaktowy daje więcej miejsca na stronę.', select([['compact', 'Kompaktowy'], ['normal', 'Normalny'], ['comfy', 'Przestronny']], (s) => s.density, (v) => set({ density: v }))),
-      row('Zaokrąglenie elementów', 'Przyciski, pasek adresu i skróty: okrągłe, lekko zaokrąglone albo ostre.', select([['soft', 'Łagodne (styl Aurelune)'], ['round', 'Okrągłe (pigułki)'], ['sharp', 'Ostre']], (s) => s.corner, (v) => set({ corner: v }))),
+      row('Zaokrąglenie elementów', 'Przyciski, pasek adresu i skróty: okrągłe, lekko zaokrąglone albo ostre.', select([['soft', 'Łagodne (styl Float)'], ['round', 'Okrągłe (pigułki)'], ['sharp', 'Ostre']], (s) => s.corner, (v) => set({ corner: v }))),
       row('Szerokość kart', 'Jak szerokie mają być karty na pasku.', select([['narrow', 'Wąskie'], ['normal', 'Normalne'], ['wide', 'Szerokie']], (s) => s.tabWidth, (v) => set({ tabWidth: v }))),
       row('Strona panelu bocznego', 'Po której stronie okna ma być panel boczny.', select([['left', 'Po lewej'], ['right', 'Po prawej']], (s) => s.sidebarSide, (v) => set({ sidebarSide: v }))),
       row('Siła rozmycia szkła', 'Działa w motywach szklanych, gdy efekty są włączone.', range(0, 60, 2, (s) => s.blurAmount, (v) => set({ blurAmount: v }))),
@@ -172,6 +172,19 @@
       if (!v) { toast('Podaj poprawną domenę'); return; }
       set({ blocker: { allow: [...new Set([...S.blocker.allow, v])] } }); host.value = '';
     } });
+    const adStat = h('div', { class: 'dim small', text: 'Sprawdzam listy…' });
+    const adBtn = h('button', { class: 'btn', text: 'Zaktualizuj listy teraz' });
+    const adBox = h('div', { class: 'stack' }, h('div', { class: 'row-title', text: 'Stan list filtrów' }), adStat, h('div', { class: 'addrow' }, adBtn));
+    const showAd = (r) => {
+      if (!r) { adStat.textContent = 'Brak danych.'; return; }
+      if (r.state === 'loading') { adStat.textContent = 'Pobieram i przetwarzam listy…'; return; }
+      if (r.state !== 'ready') { adStat.textContent = 'Listy niedostępne — działa wbudowany bloker. Sprawdź internet i spróbuj ponownie.'; return; }
+      const when = r.updated ? new Date(r.updated).toLocaleString('pl-PL') : '—';
+      adStat.textContent = `Aktywne listy: ${r.ok.length} z ${r.total} · ${r.network.toLocaleString('pl-PL')} reguł sieciowych · ${r.cosmetic.toLocaleString('pl-PL')} reguł ukrywania · aktualizacja: ${when}` + (r.failed.length ? ` · niedostępne: ${r.failed.join(', ')}` : '');
+    };
+    const adUpdate = async () => { adBtn.disabled = true; adStat.textContent = 'Pobieram i przetwarzam listy… (do minuty)'; try { showAd(await GB.call('blocker:update')); } finally { adBtn.disabled = false; } };
+    adBtn.addEventListener('click', adUpdate);
+    GB.call('blocker:status').then(showAd);
     const stat = h('div', { class: 'stat' });
     syncs.push((s) => { stat.textContent = (s.stats.blocked || 0).toLocaleString('pl-PL'); });
 
@@ -201,9 +214,12 @@
       h('div', { class: 'dim small', text: 'Usunięcie ciasteczek wyloguje Cię z danej witryny (np. Messenger, Spotify).' }),
       h('div', { class: 'addrow' }, cSearch, cLoad), cList);
     return section('privacy', 'Prywatność i blokowanie', 'Wbudowany bloker działa bez rozszerzeń, także w kartach prywatnych.',
-      row('Zablokowano łącznie', 'Reklamy i trackery zatrzymane przez Aurelune.', stat),
+      row('Zablokowano łącznie', 'Reklamy i trackery zatrzymane przez Float.', stat),
       row('Blokuj reklamy i trackery', 'Główny przełącznik. Ikona tarczy w pasku adresu pozwala wyłączyć blokowanie na jednej stronie.', toggle(b('enabled'), bset('enabled'))),
-      row('Listy uBlock Origin i EasyList', 'Zaawansowane listy filtrów (uBlock filters, EasyList, EasyPrivacy, polskie) obok wbudowanej listy. Wymaga internetu przy pierwszym uruchomieniu; potem działa z pamięci podręcznej.', toggle(b('engine'), bset('engine'))),
+      row('Listy uBlock Origin', 'uBlock filters (filters, badware, privacy, quick-fixes, unbreak, resource-abuse), EasyList, EasyPrivacy, Peter Lowe i polskie filtry — z zapasowymi źródłami. Spotify jest zawsze wyłączony z blokowania, żeby muzyka grała bez zacięć.', toggle(b('engine'), bset('engine'))),
+      row('Ukrywanie elementów i skryptlety uBO', 'Filtry kosmetyczne chowają puste ramki po reklamach i banery; skryptlety naprawiają strony, które walczą z blokerami.', toggle(b('cosmetic'), bset('cosmetic'))),
+      row('Listy uciążliwości (uBO Annoyances)', 'Ukrywa banery cookies, nakładki „zapisz się”, prośby o powiadomienia. Pobiera dodatkowe, duże listy.', toggle(b('annoyances'), (v) => { set({ blocker: { annoyances: v } }).then(() => adUpdate()); })),
+      adBox,
       row('Reklamy', 'Sieci reklamowe i serwery wyświetlające banery.', toggle(b('ads'), bset('ads'))),
       row('Trackery i analityka', 'Skrypty śledzące, piksele i narzędzia analityczne firm trzecich.', toggle(b('trackers'), bset('trackers'))),
       row('Usuwaj śledzące parametry z adresów', 'Np. utm_source, fbclid, gclid — strona otworzy się bez nich.', toggle(b('stripParams'), bset('stripParams'))),
@@ -331,11 +347,36 @@
       await GB.call('reset'); toast('Przywrócono ustawienia domyślne');
     });
     const info = h('div', {});
-    syncs.push((s) => info.replaceChildren(h('b', { text: 'Aurelune ' + s.meta.version }), h('div', { class: 'dim', text: 'Przeglądarka jak światło przez szkło' }), h('div', { class: 'dim small', text: 'Widevine (DRM, Spotify): ' + (s.meta.drm === 'ok' ? 'aktywny' : 'niedostępny'), title: s.meta.drmDetail || '' }), h('div', { class: 'dim small', text: `Electron ${s.meta.electron} · Chromium ${s.meta.chrome}` })));
-    return section('about', 'O programie', null,
+    syncs.push((s) => info.replaceChildren(h('b', { text: 'Float ' + s.meta.version }), h('div', { class: 'dim', text: 'Przeglądarka jak światło przez szkło' }), h('div', { class: 'dim small', text: 'Widevine (DRM, Spotify): ' + (s.meta.drm === 'ok' ? 'aktywny' : 'niedostępny'), title: s.meta.drmDetail || '' }), h('div', { class: 'dim small', text: `Electron ${s.meta.electron} · Chromium ${s.meta.chrome}` })));
+    const upStat = h('div', { class: 'dim small', text: '' });
+    const upBar = h('div', { class: 'upbar', hidden: true }, h('i'));
+    const upBtn = h('button', { class: 'btn', text: 'Sprawdź aktualizacje' });
+    const showUp = (u) => {
+      if (!u) return;
+      upBar.hidden = u.state !== 'downloading';
+      upBar.firstChild.style.width = Math.round((u.progress || 0) * 100) + '%';
+      const t = { checking: 'Sprawdzam…', none: `Masz najnowszą wersję (${u.current}).`, available: `Dostępna wersja ${u.version} (masz ${u.current}).`, downloading: `Pobieram wersję ${u.version}… ${Math.round((u.progress || 0) * 100)}%`, ready: `Wersja ${u.version} jest pobrana i gotowa do instalacji.`, error: 'Błąd: ' + (u.error || 'nieznany'), idle: `Wersja ${u.current}.` }[u.state] || '';
+      upStat.textContent = t;
+      upBtn.textContent = u.state === 'available' ? 'Pobierz aktualizację' : u.state === 'ready' ? (u.portable ? 'Pokaż pobrany plik' : 'Zainstaluj i uruchom ponownie') : 'Sprawdź aktualizacje';
+      upBtn.disabled = u.state === 'checking' || u.state === 'downloading';
+    };
+    let poll = null;
+    const track = () => { clearInterval(poll); poll = setInterval(async () => { const u = await GB.call('update:status'); showUp(u); if (u.state !== 'downloading' && u.state !== 'checking') clearInterval(poll); }, 400); };
+    upBtn.addEventListener('click', async () => {
+      const cur = await GB.call('update:status');
+      if (cur.state === 'ready') { await GB.call('update:install'); return; }
+      if (cur.state === 'available') { track(); showUp(await GB.call('update:download')); return; }
+      track(); showUp(await GB.call('update:check'));
+      const u = await GB.call('update:status'); if (u.state === 'available') toast('Dostępna wersja ' + u.version);
+    });
+    GB.call('update:status').then(showUp);
+    return section('about', 'O programie i aktualizacje', null,
       h('div', { class: 'about' }, h('span', { class: 'glogo' }), info),
-      h('div', { class: 'stack' }, h('div', { class: 'row-title', text: 'Widevine (DRM)' }),
-        h('div', { class: 'dim small', text: 'Potrzebny do Spotify i innych serwisów z muzyką lub filmami chronionymi DRM. Wymaga internetu.' }),
+      row('Aktualizuj automatycznie', 'Float sprawdza wydania na GitHubie (Hubert3231/Float) i pyta, zanim cokolwiek zainstaluje.', toggle((s) => s.autoUpdate, (v) => set({ autoUpdate: v }))),
+      h('div', { class: 'stack' }, h('div', { class: 'row-title', text: 'Aktualizacje' }), upStat, upBar, h('div', { class: 'addrow' }, upBtn,
+        h('button', { class: 'btn', text: 'Strona wydań', onclick: () => GB.call('openUrl', 'https://github.com/Hubert3231/Float/releases') }))),
+      h('div', { class: 'stack' }, h('div', { class: 'row-title', text: 'Widevine (DRM) i Spotify' }),
+        h('div', { class: 'dim small', text: 'Spotify, Netflix i podobne serwisy wymagają Widevine z podpisem produkcyjnym (EVS, darmowy). Bez podpisu Spotify odtwarza tylko reklamy. Jednorazowo uruchom setup-drm.bat w folderze projektu (opis w README), a potem zbuduj lub uruchom Float ponownie.' }),
         (() => { const out = h('div', { class: 'dim small' }); const b = h('button', { class: 'btn', text: 'Zainicjuj / zaktualizuj Widevine', onclick: async () => { b.disabled = true; out.textContent = 'Trwa inicjalizacja… (do minuty)'; const r = await GB.call('drm:init'); b.disabled = false; out.textContent = (r.state === 'ok' ? 'Widevine aktywny. ' : 'Widevine niedostępny. ') + (r.detail || ''); } }); return h('div', { class: 'addrow' }, b, out); })()),
       h('div', { class: 'stack' }, reset));
   }

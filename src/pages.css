@@ -276,3 +276,18 @@ select.field { appearance: none; padding-right: 28px; background-image: url("dat
 
 .st main { margin: 0 auto; }
 .ncard { display: flex; flex-direction: column; } .nc-chart { margin-top: auto; padding-top: 14px; min-height: 60px; }
+
+.drmlist { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 12px; }
+.drmrow { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; background: light-dark(rgba(0,0,0,.035), rgba(255,255,255,.06)); animation: rise .4s both; }
+.drmrow .dmark { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; flex: none; font-size: 12px; font-weight: 700; color: #fff; background: var(--danger); }
+.drmrow.ok .dmark { background: var(--good); } .drmrow .row-title { font-size: 13px; }
+
+/* wybór wyszukiwarki, wskazówka, pory dnia */
+.nt form .eng { appearance: none; border: 0; outline: 0; background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text-dim); font: 600 11.5px/1 inherit; padding: 6px 10px; border-radius: 12px; cursor: pointer; max-width: 120px; transition: background .15s; }
+.nt form .eng:hover { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--text); }
+.tip { margin: 34px auto 0; text-align: center; max-width: 560px; font-size: 12.5px; color: var(--text-dim); animation: rise .6s .7s both; }
+html[data-tod="morning"] .nt-bg i:nth-child(1) { background: #ffd9a8; } html[data-tod="morning"] .nt-bg i:nth-child(2) { background: #ffb6c9; }
+html[data-tod="evening"] .nt-bg i:nth-child(1) { background: #ff9f7a; } html[data-tod="evening"] .nt-bg i:nth-child(2) { background: #a78bff; } html[data-tod="evening"] .nt-bg i:nth-child(3) { background: #ff6f9c; }
+html[data-tod="night"] .nt-bg i:nth-child(1) { background: #3a43b8; } html[data-tod="night"] .nt-bg i:nth-child(2) { background: #6a3fb8; }
+
+.nt .foot { position: static; transform: none; margin: 26px auto 0; justify-content: center; animation: rise .6s .8s both; }

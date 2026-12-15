@@ -7,12 +7,14 @@ const electronComponents = require('electron').components; // tylko w buildzie c
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
+const { spawn } = require('child_process');
 const { pathToFileURL } = require('url');
 const Settings = require('./settings');
 const Blocker = require('./blocker');
 const Permissions = require('./permissions');
 const Features = require('./features');
 const Updater = require('./updater');
+const Drm = require('./drm');
 
 // ---------- stałe ----------
 const TOOLBAR_H = { compact: 46, normal: 52, comfy: 58 };
@@ -22,9 +24,10 @@ const BM_H = 34;
 const PROMPT_H = 56;
 let drmDetail = '';
 let drmState = 'none'; // Widevine: 'ok' gdy moduł DRM załadowany
+let drmFull = null;
 const SIDEBAR_W = 264;
 const toolbarH = () => TOOLBAR_H[store && store.get().density] || 52;
-const tabBarOn = () => !!store && (store.get().tabBar === 'always' || tabs.length > 1 || tabs.some((t) => t.pinned));
+const tabBarOn = () => !!store && !store.get().focusMode && (store.get().tabBar === 'always' || tabs.length > 1 || tabs.some((t) => t.pinned));
 const V = { sb: 0, tb: 0 }; // wartości animowane: szerokość paska bocznego i wysokość paska kart
 const chromeH = () => toolbarH() + Math.round(V.tb);
 const INTERNAL_BASE = pathToFileURL(__dirname).href.replace(/\/?$/, '/');
@@ -137,6 +140,8 @@ function toURL(input) {
   if (fileUrl) return fileUrl;
   if (/^localhost(:\d+)?([/?#].*)?$/i.test(s) || /^\d{1,3}(\.\d{1,3}){3}(:\d+)?([/?#].*)?$/.test(s)) return 'http://' + s;
   if (/^[^\s/?#]+\.[^\s/?#.]{2,}(:\d+)?([/?#]\S*)?$/.test(s)) return 'https://' + s;
+  const km = s.match(/^(\S{1,10})\s+(.+)$/);
+  if (km) { const kw = store.get().keywords.find((x) => x.k === km[1].toLowerCase()); if (kw) return kw.u.replace('%s', encodeURIComponent(km[2].trim())); }
   return Settings.searchURL(store.get(), s);
 }
 
@@ -189,6 +194,7 @@ function snapshot() {
       asleep: !!t.asleep,
       group: t.group || null,
       reader: !!t.reader,
+      media: t.audible ? 'playing' : (t.mediaPaused ? 'paused' : ''),
     })),
     groups: X.groups.map((g) => ({ ...g })),
     split: X.split ? { a: X.split.a, b: X.split.b } : null,
@@ -218,7 +224,7 @@ function snapshot() {
     update: (() => { const u = Updater.get(); return { state: u.state, version: u.version, progress: u.progress, current: u.current }; })(),
     tabBar: tabBarOn(),
     sbW: SIDEBAR_W,
-    ui: { theme: resolveTheme(s.theme), themeSetting: s.theme, accent: s.accent, fx: s.fx, tabStyle: s.tabStyle, density: s.density, corner: s.corner, tabWidth: s.tabWidth, sidebarSide: s.sidebarSide, blurAmount: s.blurAmount, glass: GLASS_THEMES.includes(resolveTheme(s.theme)), sidebar: s.sidebar, sidebarTab: s.sidebarTab, pinned: s.pinned, searchName: Settings.searchName(s), urlDisplay: s.urlDisplay, tabBarMode: s.tabBar, roundedPage: s.roundedPage },
+    ui: { theme: resolveTheme(s.theme), themeSetting: s.theme, accent: s.accent, fx: s.fx, tabStyle: s.tabStyle, density: s.density, corner: s.corner, tabWidth: s.tabWidth, sidebarSide: s.sidebarSide, blurAmount: s.blurAmount, glass: GLASS_THEMES.includes(resolveTheme(s.theme)), sidebar: s.sidebar && !s.focusMode, focusMode: !!s.focusMode, sidebarTab: s.sidebarTab, pinned: s.pinned, searchName: Settings.searchName(s), urlDisplay: s.urlDisplay, tabBarMode: s.tabBar, roundedPage: s.roundedPage },
   };
 }
 
@@ -258,6 +264,7 @@ function answerPrompt(id, button, checked) {
 const notice = (text, detail) => askUI({ icon: 'info', text, detail, buttons: [{ id: 'ok', label: 'OK', primary: true }] });
 
 function bmVisible() {
+  if (store.get().focusMode) return false;
   const mode = store.get().bookmarksBar;
   if (mode === 'never') return false;
   if (mode === 'always') return true;
@@ -326,7 +333,7 @@ function tweenTo(key, target, ms = 220) {
 }
 function syncChrome(instant) {
   if (!store) return;
-  tweenTo('sb', store.get().sidebar ? SIDEBAR_W : 0, instant ? 0 : 220);
+  tweenTo('sb', store.get().sidebar && !store.get().focusMode ? SIDEBAR_W : 0, instant ? 0 : 220);
   tweenTo('tb', tabBarOn() ? TABBAR_H : 0, instant ? 0 : 200);
   layout();
 }
@@ -439,8 +446,12 @@ function createTab(url = NEWTAB_URL, opts = {}) {
     }
     wc.loadURL(errorPage(validatedURL, desc, httpLink)).catch(() => {});
   });
-  wc.on('audio-state-changed', (e) => { t.audible = !!(e && e.audible); push(); });
-  wc.on('media-started-playing', () => { t.audible = wc.isCurrentlyAudible(); push(); });
+  wc.on('audio-state-changed', (e) => {
+    const was = t.audible; t.audible = !!(e && e.audible);
+    if (t.audible) { t.mediaPaused = false; if (!was && store.get().autoPause && F) F.pauseOthers(t); }
+    push();
+  });
+  wc.on('media-started-playing', () => { t.audible = wc.isCurrentlyAudible(); if (t.audible) t.mediaPaused = false; push(); });
   wc.on('media-paused', () => { t.audible = wc.isCurrentlyAudible(); push(); });
   wc.on('found-in-page', (_e, r) => {
     if (t.id === activeId && win && !win.isDestroyed()) win.webContents.send('find:result', { active: r.activeMatchOrdinal, matches: r.matches });
@@ -742,14 +753,32 @@ async function removeCookies(domain) {
 
 // ---------- Widevine: ręczna inicjalizacja / aktualizacja modułu DRM ----------
 async function initWidevine() {
-  if (!electronComponents || !electronComponents.whenReady) return { state: 'none', detail: 'Ta wersja przeglądarki nie zawiera obsługi Widevine.' };
+  if (!electronComponents || !electronComponents.whenReady) { const d = await refreshDrm(); return { state: d.state, detail: d.steps.find((x) => !x.ok).hint }; }
   try {
+    if (typeof electronComponents.start === 'function') { try { electronComponents.start(); } catch { /* starsze wersje */ } }
     if (typeof electronComponents.updateAll === 'function') await Promise.race([electronComponents.updateAll(), new Promise((r) => setTimeout(r, 60000))]);
     await Promise.race([electronComponents.whenReady(), new Promise((r) => setTimeout(r, 60000))]);
-    drmDetail = JSON.stringify(electronComponents.status() || {}).slice(0, 300);
-    drmState = drmDetail.toLowerCase().includes('widevine') ? 'ok' : 'none';
-  } catch (e) { drmDetail = String(e && e.message || e).slice(0, 300); drmState = 'none'; }
-  return { state: drmState, detail: drmDetail };
+  } catch (e) { drmDetail = String((e && e.message) || e).slice(0, 300); }
+  const d = await refreshDrm();
+  return { state: d.state === 'ok' || d.state === 'partial' ? 'ok' : 'none', detail: d.ready ? 'Wszystko gotowe — Spotify powinien grać.' : (d.steps.find((x) => !x.ok) || {}).hint || '' };
+}
+
+// Pełna diagnostyka DRM (silnik, CDM, podpis) — zapamiętuje wynik dla ustawień.
+async function refreshDrm() {
+  const d = await Drm.diagnose(electronComponents);
+  drmState = d.state === 'none' ? 'none' : 'ok';
+  drmDetail = d.ready ? 'Widevine i podpis VMP aktywne.' : ((d.steps.find((x) => !x.ok) || {}).hint || '');
+  drmFull = d;
+  return d;
+}
+
+// Uruchamia kreator podpisu (setup-drm.bat) — tylko przy uruchomieniu z folderu projektu (npm start).
+function launchDrmSetup() {
+  if (app.isPackaged || process.platform !== 'win32') return { started: false, reason: 'Kreator działa tylko po uruchomieniu z folderu projektu (npm start). W wersji instalacyjnej podpis dodaje się przy budowaniu.' };
+  const bat = path.join(app.getAppPath(), 'setup-drm.bat');
+  if (!fs.existsSync(bat)) return { started: false, reason: 'Nie znaleziono setup-drm.bat w folderze projektu.' };
+  try { spawn('cmd.exe', ['/c', 'start', '"Float — konfiguracja DRM"', 'cmd', '/k', `"${bat}"`], { cwd: app.getAppPath(), detached: true, stdio: 'ignore', windowsVerbatimArguments: true }).unref(); return { started: true }; }
+  catch (e) { return { started: false, reason: String(e.message || e) }; }
 }
 
 // ---------- tapeta strony startowej ----------
@@ -1149,6 +1178,8 @@ function buildAppMenu() {
       hidden('Zrzut do schowka', 'CmdOrCtrl+Shift+C', () => F.screenshot('clip', a())),
       hidden('Wycisz kartę', 'CmdOrCtrl+Shift+M', () => { const t = a(); if (t) { t.view.webContents.setAudioMuted(!t.view.webContents.audioMuted); push(); } }),
       hidden('Menu strony', 'CmdOrCtrl+Shift+U', () => uiOpen('pagemenu')),
+      hidden('Tryb skupienia', 'CmdOrCtrl+Alt+F', () => F.run('focus')),
+      hidden('Teraz odtwarzane', 'CmdOrCtrl+Alt+M', () => uiOpen('nowplaying')),
       hidden('Powiększ', 'CmdOrCtrl+Plus', () => zoom(0.5)),
       hidden('Powiększ (=)', 'CmdOrCtrl+=', () => zoom(0.5)),
       hidden('Pomniejsz', 'CmdOrCtrl+-', () => zoom(-0.5)),
@@ -1458,7 +1489,13 @@ ipcMain.handle('gb:call', async (e, name, arg) => {
     case 'bookmarks:export': return exportBookmarks();
     case 'cookies:list': return listCookies();
     case 'cookies:remove': return removeCookies(arg);
+    case 'closed:list': return closedStack.slice(-6).reverse().map((u, i) => ({ i, url: u, host: hostOf(u).replace(/^www\./, '') }));
+    case 'closed:open': { const idx = closedStack.length - 1 - Number(arg); if (idx >= 0 && idx < closedStack.length) { const u = closedStack.splice(idx, 1)[0]; createTab(u); } return true; }
+    case 'bookmarks:import-ex': return F.importBookmarks(String(arg || 'file'));
+    case 'bookmarks:export-ex': return F.exportBookmarks();
     case 'drm:init': return initWidevine();
+    case 'drm:diagnose': return refreshDrm();
+    case 'drm:setup': return launchDrmSetup();
     case 'uiOpen': if (['palette', 'overview', 'mainmenu'].includes(String(arg))) uiOpen(String(arg)); return true;
     case 'run': if (['new-private', 'history', 'downloads', 'settings'].includes(String(arg))) F.run(String(arg)); return true;
     case 'openUrl': if (/^https:\/\/github\.com\/Hubert3231\/Float(\/|$)/.test(String(arg))) createTab(String(arg)); return true;
@@ -1552,12 +1589,12 @@ if (!app.requestSingleInstanceLock()) {
   });
   // Widevine (DRM) – potrzebny np. dla Spotify. Działa tylko w Electronie castlabs.
   app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+  app.commandLine.appendSwitch('enable-features', 'HardwareMediaKeyHandling,MediaSessionService'); // klawisze multimedialne sterują Spotify/YouTube
   app.whenReady().then(async () => {
     try {
       if (electronComponents && electronComponents.whenReady) {
-        await Promise.race([electronComponents.whenReady(), new Promise((r) => setTimeout(r, 20000))]);
-        drmDetail = JSON.stringify(electronComponents.status() || {}).slice(0, 300);
-        drmState = drmDetail.toLowerCase().includes('widevine') ? 'ok' : 'none';
+        if (typeof electronComponents.start === 'function') { try { electronComponents.start(); } catch { /* starsze wersje */ } }
+        await Promise.race([electronComponents.whenReady(), new Promise((r) => setTimeout(r, 25000))]);
       }
     } catch { /* bez DRM przeglądarka nadal działa */ }
     migrateOldData();
@@ -1578,6 +1615,7 @@ if (!app.requestSingleInstanceLock()) {
     installSession(session.fromPartition(PRIVATE_PARTITION));
     require('./adengine').load(app.getPath('userData'), { getSettings: () => store.get(), isAllowed: Blocker.isAllowed, sessions: [session.defaultSession, session.fromPartition(PRIVATE_PARTITION)] });
     Updater.onChange(() => { push(); broadcastSettings(); });
+    setTimeout(() => refreshDrm().then(() => { push(); broadcastSettings(); }).catch(() => {}), 5000);
     scheduleUpdates();
     buildAppMenu();
     createWindow();

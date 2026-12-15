@@ -6,7 +6,7 @@
   const { $, send } = A;
   const IC = window.IC;
   const veil = $('veil'), snaps = $('snaps'), scrim = $('scrim'), urlEl = $('url'), urlbar = $('urlbar');
-  const P = { suggest: $('ov-suggest'), palette: $('ov-palette'), overview: $('ov-overview'), pagemenu: $('ov-pagemenu'), share: $('ov-share'), privacy: $('ov-privacy'), mainmenu: $('ov-mainmenu') };
+  const P = { suggest: $('ov-suggest'), palette: $('ov-palette'), overview: $('ov-overview'), pagemenu: $('ov-pagemenu'), share: $('ov-share'), privacy: $('ov-privacy'), mainmenu: $('ov-mainmenu'), nowplaying: $('ov-nowplaying') };
   const O = { kind: null, ready: false, wantKind: null };
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
   const txt = (tag, cls, t) => { const e = document.createElement(tag); if (cls) e.className = cls; e.textContent = t; return e; };
@@ -49,6 +49,7 @@
     else if (kind === 'share') buildShare();
     else if (kind === 'privacy') buildPrivacy();
     else if (kind === 'mainmenu') buildMainMenu();
+    else if (kind === 'nowplaying') buildNowPlaying();
   }
   function close(opts) {
     if (!O.kind) return;
@@ -66,7 +67,7 @@
     if (e.key === 'Escape' && O.kind && O.kind !== 'suggest') { e.preventDefault(); close(); }
     if (e.key === 'Escape' && O.kind === 'suggest') { urlEl.value = A.state.url; close(); send('ui:focus-page'); }
   }, true);
-  window.api.onUiOpen((k) => { if (k === 'palette') open('palette'); else if (k === 'overview') open('overview'); else if (k === 'pagemenu') { open('pagemenu'); } else if (k === 'share') open('share'); else if (k === 'privacy') open('privacy'); else if (k === 'mainmenu') open('mainmenu'); });
+  window.api.onUiOpen((k) => { if (k === 'palette') open('palette'); else if (k === 'overview') open('overview'); else if (k === 'pagemenu') { open('pagemenu'); } else if (k === 'share') open('share'); else if (k === 'privacy') open('privacy'); else if (k === 'mainmenu') open('mainmenu'); else if (k === 'nowplaying') open('nowplaying'); });
 
   // pozycjonowanie dymków pod przyciskiem
   function anchor(panel, btn, align) {
@@ -81,7 +82,7 @@
 
   // ---------- Smart Search ----------
   let sugList = [], sugSel = -1, sugSeq = 0, sugTimer = null, sugTop = null;
-  const KIND_IC = { tab: 'tabs2', bookmark: 'star', history: 'history', reading: 'glasses', url: 'globe', search: 'search', suggest: 'search', calc: 'calc' };
+  const KIND_IC = { tab: 'tabs2', bookmark: 'star', history: 'history', reading: 'glasses', url: 'globe', search: 'search', suggest: 'search', calc: 'calc', keyword: 'sparkle' };
   const KIND_LABEL = { tab: 'Karta', bookmark: 'Zakładka', history: 'Historia', reading: 'Czytanie' };
 
   let selectOnUp = false;
@@ -191,6 +192,7 @@
     ['Zrzut ekranu: widoczna część → plik', 'camera', 'shot-file', 'Ctrl+Shift+S'], ['Zrzut ekranu: widoczna część → schowek', 'camera', 'shot-clip', 'Ctrl+Shift+C'], ['Zrzut ekranu: cała strona', 'camera', 'shot-full'], ['Zapisz stronę jako PDF', 'file', 'pdf'], ['Drukuj', 'file', 'print', 'Ctrl+P'],
     ['Znajdź na stronie', 'search', 'find', 'Ctrl+F'], ['Powiększ', 'plus', 'zoom-in', 'Ctrl +'], ['Pomniejsz', 'back', 'zoom-out', 'Ctrl −'], ['Rozmiar domyślny', 'reload', 'zoom-reset', 'Ctrl+0'],
     ['Kopiuj link', 'link', 'copy-url'], ['Kopiuj link jako Markdown', 'link', 'copy-md'], ['Wyślij link e-mailem', 'mail', 'mail-url'],
+    ['Tryb skupienia (ukryj panele)', 'eye', 'focus', 'Ctrl+Alt+F'], ['Teraz odtwarzane', 'music', '#nowplaying'], ['Importuj zakładki…', 'bookmark', 'settings:features'],
     ['Raport prywatności', 'shield', '#privacy'], ['Blokowanie reklam: włącz / wyłącz', 'shield', 'block-global'], ['Blokowanie na tej witrynie: przełącz', 'shield', 'block-site'], ['Tryb „tylko HTTPS”: przełącz', 'lock', 'https-only'],
     ['Motyw: automatyczny', 'sparkle', 'theme:auto'], ['Motyw: Float jasny', 'sun', 'theme:float'], ['Motyw: Float nocny', 'moon', 'theme:float-night'],
     ['Historia', 'history', 'history', 'Ctrl+H'], ['Pobrane', 'download', 'downloads', 'Ctrl+J'], ['Ustawienia', 'gear', 'settings', 'Ctrl+,'], ['Wyczyść historię i pamięć podręczną', 'trash', 'clear-data'],
@@ -242,6 +244,8 @@
       close();
       if (it.id === '#overview') { setTimeout(() => open('overview'), 30); return; }
       if (it.id === '#privacy') { setTimeout(() => open('privacy'), 30); return; }
+      if (it.id === '#nowplaying') { setTimeout(() => open('nowplaying'), 30); return; }
+      if (it.id === 'settings:features') { send('cmd:run', 'settings', 'features'); return; }
       if (it.id === '#nav') { send('nav:go', it.arg); return; }
       if (it.id.startsWith('sidebar-tab:') || it.id.startsWith('theme:')) { const [a, b] = it.id.split(':'); send('cmd:run', a === 'sidebar-tab' ? 'sidebar-tab' : 'theme', b); return; }
       send('cmd:run', it.id, it.arg);
@@ -432,6 +436,7 @@
     sep();
     item('cmd', 'Paleta poleceń', 'Ctrl+K', () => setTimeout(() => open('palette'), 30));
     item('bookmark', st.bmBar ? 'Ukryj pasek zakładek' : 'Pokaż pasek zakładek', 'Ctrl+Shift+B', () => send('cmd:run', 'bmbar'));
+    item('eye', st.ui.focusMode ? 'Wyłącz tryb skupienia' : 'Tryb skupienia', 'Ctrl+Alt+F', () => send('cmd:run', 'focus'));
     item('sidebar', 'Pełny ekran', 'F11', () => send('cmd:run', 'fullscreen'));
     item('layers', 'Narzędzia deweloperskie', 'F12', () => send('cmd:run', 'devtools'), { disabled: !web });
     sep();
@@ -444,11 +449,40 @@
     p.append(txt('div', 'mver', 'Float ' + (u.current || '')));
   }
 
+  // ---------- teraz odtwarzane ----------
+  function buildNowPlaying() {
+    const p = P.nowplaying; p.replaceChildren();
+    anchor(p, $('nowplaying'), 'right');
+    p.append(txt('div', 'shead', 'Teraz odtwarzane'));
+    const list = A.state.tabs.filter((t) => t.media);
+    if (!list.length) { p.append(txt('div', 'rempty', 'Nic nie gra.')); return; }
+    list.forEach((t, i) => {
+      const host = A.hostOf(t.url);
+      const rich = /(^|\.)(spotify\.com|youtube\.com)$/.test(host);
+      const card = el('div', 'npcard' + (t.media === 'playing' ? ' live' : '')); card.style.setProperty('--i', String(i));
+      const head = el('div', 'nphead');
+      head.append(A.favEl(t.favicon, host || t.title));
+      const info = el('div', 'npinfo'); info.append(txt('b', null, t.title), txt('span', null, host + (t.media === 'paused' ? ' · wstrzymano' : '')));
+      head.append(info);
+      const bars = el('div', 'npbars', '<i></i><i></i><i></i><i></i>'); head.append(bars);
+      const ctrl = el('div', 'npctrl');
+      const btn = (ic, title, fn, big) => { const b = el('button', big ? 'big' : '', IC(ic, big ? 22 : 18)); b.title = title; b.addEventListener('click', (e) => { e.stopPropagation(); fn(); }); return b; };
+      if (rich) ctrl.append(btn('back', 'Poprzedni', () => send('cmd:run', 'media', { id: t.id, action: 'prev' })));
+      ctrl.append(btn(t.media === 'playing' ? 'pause' : 'play', t.media === 'playing' ? 'Wstrzymaj' : 'Wznów', () => send('cmd:run', 'media', { id: t.id, action: 'toggle' }), true));
+      if (rich) ctrl.append(btn('forward', 'Następny', () => send('cmd:run', 'media', { id: t.id, action: 'next' })));
+      ctrl.append(btn(t.muted ? 'mute' : 'speak', t.muted ? 'Włącz dźwięk' : 'Wycisz', () => send('tab:mute', t.id)));
+      ctrl.append(btn('tabs2', 'Przejdź do karty', () => { send('tab:activate', t.id); close(); }));
+      card.append(head, ctrl); p.append(card);
+    });
+  }
+  A.onState.push(() => { if (O.kind === 'nowplaying' && O.ready) { clearTimeout(A._npT); A._npT = setTimeout(() => { if (O.kind === 'nowplaying') buildNowPlaying(); }, 120); } });
+
   // ---------- przyciski w pasku ----------
   $('pagebtn').addEventListener('click', () => open('pagemenu'));
   $('share').addEventListener('click', () => open('share'));
   $('shield').addEventListener('click', () => open('privacy'));
   $('overview').addEventListener('click', () => open('overview'));
   $('menu').addEventListener('click', () => open('mainmenu'));
+  $('nowplaying').addEventListener('click', () => open('nowplaying'));
   A.open = open;
 })();

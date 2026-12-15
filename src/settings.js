@@ -2,6 +2,16 @@
 const fs = require('fs');
 const path = require('path');
 
+const DEFAULT_KEYWORDS = [
+  { k: 'yt', n: 'YouTube', u: 'https://www.youtube.com/results?search_query=%s' },
+  { k: 'sp', n: 'Spotify', u: 'https://open.spotify.com/search/%s' },
+  { k: 'w', n: 'Wikipedia', u: 'https://pl.wikipedia.org/w/index.php?search=%s' },
+  { k: 'gh', n: 'GitHub', u: 'https://github.com/search?q=%s' },
+  { k: 'maps', n: 'Mapy Google', u: 'https://www.google.com/maps/search/%s' },
+  { k: 'tr', n: 'Tłumacz Google', u: 'https://translate.google.com/?sl=auto&tl=pl&text=%s' },
+  { k: 'al', n: 'Allegro', u: 'https://allegro.pl/listing?string=%s' },
+  { k: 'mdn', n: 'MDN Web Docs', u: 'https://developer.mozilla.org/pl/search?q=%s' },
+];
 const THEMES = ['auto', 'float', 'float-night', 'crystal', 'glass-light', 'glass-dark', 'frosted', 'black', 'white', 'dusk', 'ocean', 'forest', 'sakura', 'nord', 'mocha'];
 const PERM_KINDS = ['geolocation', 'camera', 'microphone', 'notifications'];
 const WALLPAPERS = ['default', 'aurora', 'ocean', 'sunset', 'forest', 'candy', 'graphite', 'paper', 'custom'];
@@ -35,6 +45,9 @@ const DEFAULTS = () => ({
   suggestOnline: true,
   httpsOnly: false,
   autoUpdate: true,
+  autoPause: true,
+  focusMode: false,
+  keywords: DEFAULT_KEYWORDS,
   darkSites: [],
   zoomSites: {},
   reader: { font: 'serif', size: 19, theme: 'auto' },
@@ -109,6 +122,19 @@ function sanitize(patch, current) {
   if (isBool(p.suggestOnline)) out.suggestOnline = p.suggestOnline;
   if (isBool(p.httpsOnly)) out.httpsOnly = p.httpsOnly;
   if (isBool(p.autoUpdate)) out.autoUpdate = p.autoUpdate;
+  if (isBool(p.autoPause)) out.autoPause = p.autoPause;
+  if (isBool(p.focusMode)) out.focusMode = p.focusMode;
+  if (Array.isArray(p.keywords)) {
+    const seen = new Set(); const kws = [];
+    for (const x of p.keywords.slice(0, 60)) {
+      if (!x || typeof x.k !== 'string' || typeof x.u !== 'string') continue;
+      const k = x.k.trim().toLowerCase();
+      if (!/^[a-z0-9]{1,10}$/.test(k) || seen.has(k) || x.u.length > 300 || !x.u.startsWith('https://') || !x.u.includes('%s')) continue;
+      try { new URL(x.u.replace('%s', 'x')); } catch { continue; }
+      seen.add(k); kws.push({ k, n: String(x.n || k).slice(0, 40), u: x.u });
+    }
+    out.keywords = kws;
+  }
   if (Array.isArray(p.darkSites)) out.darkSites = [...new Set(p.darkSites.filter(isHost).map((x) => x.toLowerCase()))].slice(0, 500);
   if (p.zoomSites && typeof p.zoomSites === 'object' && !Array.isArray(p.zoomSites)) {
     const z = {};
@@ -242,4 +268,4 @@ function createStore(dir) {
   };
 }
 
-module.exports = { WALLPAPERS, LANGS, THEMES, PERM_KINDS, ENGINES, DEFAULTS, sanitize, createStore, searchURL, searchName };
+module.exports = { DEFAULT_KEYWORDS, WALLPAPERS, LANGS, THEMES, PERM_KINDS, ENGINES, DEFAULTS, sanitize, createStore, searchURL, searchName };

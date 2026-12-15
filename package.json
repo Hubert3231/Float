@@ -1,7 +1,7 @@
 {
   "name": "float",
   "productName": "Float",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Float — przeglądarka jak światło przez szkło",
   "main": "src/main.js",
   "author": "Float",
@@ -54,7 +54,7 @@
       "artifactName": "Float-${version}-portable.${ext}"
     },
     "electronDist": "node_modules/electron/dist",
-    "electronVersion": "44.9.3",
+    "electronVersion": "44.11.6",
     "fileAssociations": [
       {
         "ext": "pdf",

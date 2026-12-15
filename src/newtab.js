@@ -56,6 +56,12 @@
   document.addEventListener('pointerout', (e) => { const t = e.target.closest && e.target.closest('.tile'); if (t) { t.style.removeProperty('--rx'); t.style.removeProperty('--ry'); } });
   $('#f').addEventListener('keydown', (e) => { if (e.ctrlKey && e.key.toLowerCase() === 'k') { e.preventDefault(); GB.call('uiOpen', 'palette'); } });
 
+  const hour = new Date().getHours();
+  document.documentElement.dataset.tod = hour < 6 ? 'night' : hour < 11 ? 'morning' : hour < 17 ? 'day' : hour < 21 ? 'evening' : 'night';
+  const TIPS = ['Ctrl+K otwiera paletę poleceń: karty, zakładki i polecenia w jednym miejscu.', 'Wpisz „yt koty” w pasku adresu, aby szukać od razu na YouTube. Własne skróty dodasz w Ustawieniach.', 'Ctrl+Alt+R włącza tryb czytania: czysty tekst bez reklam i rozpraszaczy.', 'Przycisk ♪ w pasku pokazuje „Teraz odtwarzane” — wstrzymasz muzykę bez szukania karty.', 'Ctrl+Alt+S dzieli okno na dwie strony obok siebie.', 'Ctrl+Shift+\\ pokazuje miniatury wszystkich kart; można je przeszukiwać.', 'Ctrl+Alt+F to tryb skupienia: znikają panele, zostaje sama strona.', 'Ctrl+Shift+D zapisuje stronę na liście czytelniczej na później.', 'Kliknij tarczę w pasku adresu, aby zobaczyć, co Float zablokował na tej stronie.', 'Wpisz działanie, np. 12*(3+4), a wynik pojawi się w podpowiedziach.', 'Ctrl+Alt+D włącza ciemną stronę, zapamiętywaną osobno dla każdej witryny.'];
+  $('#tip').textContent = 'Wskazówka: ' + TIPS[Math.floor(Date.now() / 86400000) % TIPS.length];
+  const RECO = [['Spotify', 'https://open.spotify.com/'], ['YouTube', 'https://www.youtube.com/'], ['Wikipedia', 'https://pl.wikipedia.org/'], ['GitHub', 'https://github.com/'], ['Allegro', 'https://allegro.pl/'], ['Google Mapy', 'https://www.google.com/maps']];
+  $('#eng').addEventListener('change', () => GB.call('set', { search: $('#eng').value }));
   let wpLoaded = false;
   let cardsDone = false;
   async function wallpaper(s) {
@@ -87,6 +93,9 @@
     root.style.setProperty('--wp-dim', String(home.dim / 100));
     root.classList.toggle('dimmed', home.dim > 0);
     $('#q').placeholder = `Szukaj w ${s.meta.searchName} lub wpisz adres`;
+    const eng = $('#eng');
+    if (eng.options.length !== Object.keys(s.meta.engines).length) eng.replaceChildren(...Object.entries(s.meta.engines).map(([k, n]) => h('option', { value: k, text: n })));
+    eng.value = s.search;
     const seen = new Set();
     const items = [];
     for (const p of (home.tilesMode === 'bookmarks' ? [] : s.pinned)) {
@@ -98,8 +107,11 @@
       if (items.length >= home.tilesMax) break;
       if (!seen.has(key)) { seen.add(key); items.push([b.title || key, b.url, '']); }
     }
+    const reco = !items.length;
+    if (reco) RECO.forEach((r) => items.push([r[0], r[1], '']));
+    $('#h-fav').textContent = reco ? 'Polecane' : 'Ulubione';
     $('#tiles').replaceChildren(...items.map((i, n) => { const t = tile(...i); t.style.setProperty('--i', String(n)); return t; }));
-    $('#h-fav').hidden = !home.tiles || !items.length;
+    $('#h-fav').hidden = !home.tiles;
     if (!cardsDone) { cardsDone = true; cards(s); }
     const st = $('#stat');
     const n = s.stats && s.stats.blocked;
@@ -122,6 +134,9 @@
           $('#pv-chart').replaceChildren(...d.daily.map((x, i) => { const c = h('i'); c.style.setProperty('--h', Math.round((x.n / max) * 100) + '%'); c.style.setProperty('--i', String(i)); c.title = x.d + ': ' + x.n; return c; }));
         }
       }
+      const closed = (await GB.call('closed:list')) || [];
+      $('#c-closed').hidden = !closed.length;
+      if (closed.length) $('#cl-list').replaceChildren(...closed.slice(0, 4).map((c) => h('button', { class: 'rd', title: c.url, onclick: () => GB.call('closed:open', c.i) }, h('span', { class: 'rd-t', text: c.host || c.url }), h('span', { class: 'rd-h', text: c.url.replace(/^https?:\/\/(www\.)?/, '').slice(0, 60) }))));
       let any = !$('#c-privacy').hidden;
       if (home.readingCard) {
         const list = (await GB.call('reading:list')) || [];

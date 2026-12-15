@@ -538,6 +538,9 @@
     if (state.blocked > lastBlocked && showBadge) { sh.classList.remove('bump'); void sh.offsetWidth; sh.classList.add('bump'); }
     lastBlocked = state.blocked;
 
+    const np = $('nowplaying');
+    np.hidden = !state.tabs.some((t) => t.media);
+    np.classList.toggle('live', state.tabs.some((t) => t.media === 'playing'));
     const dl = $('dl');
     dl.hidden = state.downloads.total === 0;
     dl.classList.toggle('busy', state.downloads.active > 0);

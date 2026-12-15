@@ -129,6 +129,10 @@ async function build(q, ctx) {
   const c = calc(q);
   if (c !== null) add({ kind: 'calc', title: c, sub: q.replace(/^=/, '') + ' =', text: c, score: 1000 });
 
+  const km = q.match(/^(\S{1,10})\s+(.+)$/);
+  const kw = km && (ctx.settings.keywords || []).find((x) => x.k === km[1].toLowerCase());
+  if (kw) add({ kind: 'keyword', title: `${kw.n}: ${km[2]}`, sub: 'Skrót wyszukiwania „' + kw.k + '”', text: q, score: 900 });
+
   const hits = [];
   for (const t of ctx.tabs) {
     const sc = Math.max(score(nq, t.title), score(nq, t.url) * 0.8);

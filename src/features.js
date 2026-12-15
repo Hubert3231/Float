@@ -5,6 +5,7 @@
 const { app, clipboard, dialog, nativeImage, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const os = require('os');
 const Inject = require('./inject');
 const Suggest = require('./suggest');
 
@@ -272,6 +273,103 @@ function init(ctx) {
     if (X.split && (X.split.a === id || X.split.b === id) && ctx.activeId() !== id) { ctx.setActiveId(id); ctx.push(); }
   }
 
+  // ---------- sterowanie multimediami („Teraz odtwarzane”) ----------
+  const PAUSE_JS = `(() => { const m = [...document.querySelectorAll('video,audio')].filter((x) => !x.paused && !x.ended); if (m.length) { window.__floatPaused = m; m.forEach((x) => { try { x.pause(); } catch (e) {} }); } return m.length; })()`;
+  const TOGGLE_JS = `(() => { const all = [...document.querySelectorAll('video,audio')]; const pl = all.filter((x) => !x.paused && !x.ended); if (pl.length) { window.__floatPaused = pl; pl.forEach((x) => { try { x.pause(); } catch (e) {} }); return 'paused'; } const p = (window.__floatPaused && window.__floatPaused.length) ? window.__floatPaused : all.filter((x) => x.currentTime > 0); p.forEach((x) => { try { x.play(); } catch (e) {} }); window.__floatPaused = null; return 'playing'; })()`;
+  const CLICK = (sel) => `(() => { const b = document.querySelector('${sel}'); if (b) { b.click(); return true; } return false; })()`;
+  const SITE = {
+    spotify: { toggle: '[data-testid="control-button-playpause"]', next: '[data-testid="control-button-skip-forward"]', prev: '[data-testid="control-button-skip-back"]' },
+    youtube: { toggle: '.ytp-play-button', next: '.ytp-next-button', prev: '.ytp-prev-button' },
+  };
+  const siteOf = (url) => { const h = ctx.hostOf(url); return /(^|\.)spotify\.com$/.test(h) ? 'spotify' : /(^|\.)youtube\.com$/.test(h) ? 'youtube' : ''; };
+  async function mediaControl(id, action) {
+    const t = ctx.byId(Number(id)); if (!t) return;
+    const wc = t.view.webContents;
+    const site = siteOf(wc.getURL());
+    try {
+      if (action === 'toggle') {
+        if (site && SITE[site]) {
+          const was = wc.isCurrentlyAudible();
+          const ok = await wc.executeJavaScript(CLICK(SITE[site].toggle), true);
+          if (ok) { t.mediaPaused = was; ctx.push(); return; }
+        }
+        const r = await wc.executeJavaScript(TOGGLE_JS, true);
+        t.mediaPaused = r === 'paused';
+      } else if ((action === 'next' || action === 'prev') && site && SITE[site]) {
+        await wc.executeJavaScript(CLICK(SITE[site][action]), true);
+      }
+    } catch { /* strona mogła się zmienić */ }
+    ctx.push();
+  }
+  async function pauseOthers(src) {
+    for (const o of ctx.tabs()) {
+      if (o === src || !o.audible) continue;
+      try { const n = await o.view.webContents.executeJavaScript(PAUSE_JS, true); if (n) { o.mediaPaused = true; o.audible = false; } } catch { /* ignoruj */ }
+    }
+    ctx.push();
+  }
+  const mediaSite = (id) => { const t = ctx.byId(Number(id)); return t ? siteOf(t.view.webContents.getURL()) : ''; };
+
+  // ---------- zakładki: import i eksport ----------
+  const decodeHtml = (s) => String(s).replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0*39;/g, "'");
+  function parseBookmarks(text) {
+    const out = [];
+    const t = text.trim();
+    if (t.startsWith('{')) {
+      const j = JSON.parse(t);
+      const walk = (n) => {
+        if (!n) return;
+        if (n.type === 'url' && typeof n.url === 'string') {
+          const ms = Math.round(Number(n.date_added) / 1000 - 11644473600000);
+          out.push({ title: String(n.name || n.url), url: n.url, added: Number.isFinite(ms) && ms > 0 ? ms : Date.now() });
+        }
+        if (Array.isArray(n.children)) n.children.forEach(walk);
+      };
+      Object.values(j.roots || {}).forEach(walk);
+    } else {
+      const re = /<A\s+[^>]*?HREF="([^"]+)"[^>]*>([\s\S]*?)<\/A>/gi;
+      let m;
+      while ((m = re.exec(t))) out.push({ title: decodeHtml(m[2].replace(/<[^>]+>/g, '')).trim() || m[1], url: decodeHtml(m[1]), added: Date.now() });
+    }
+    return out.filter((b) => ctx.isWebURL(b.url));
+  }
+  async function importBookmarks(kind) {
+    const la = process.env.LOCALAPPDATA || ''; const ra = process.env.APPDATA || '';
+    const PROFILES = {
+      chrome: path.join(la, 'Google', 'Chrome', 'User Data', 'Default', 'Bookmarks'),
+      edge: path.join(la, 'Microsoft', 'Edge', 'User Data', 'Default', 'Bookmarks'),
+      brave: path.join(la, 'BraveSoftware', 'Brave-Browser', 'User Data', 'Default', 'Bookmarks'),
+      vivaldi: path.join(la, 'Vivaldi', 'User Data', 'Default', 'Bookmarks'),
+      opera: path.join(ra, 'Opera Software', 'Opera Stable', 'Bookmarks'),
+    };
+    let file = '';
+    if (kind === 'file') {
+      const r = await dialog.showOpenDialog(win(), { title: 'Importuj zakładki', properties: ['openFile'], filters: [{ name: 'Zakładki (HTML lub JSON)', extensions: ['html', 'htm', 'json', ''] }, { name: 'Wszystkie pliki', extensions: ['*'] }] });
+      if (r.canceled || !r.filePaths[0]) return { added: 0, total: ctx.bookmarks().get().length, canceled: true };
+      file = r.filePaths[0];
+    } else file = PROFILES[kind] || '';
+    try {
+      if (!file || !fs.existsSync(file)) return { added: 0, total: ctx.bookmarks().get().length, error: 'Nie znaleziono zakładek tej przeglądarki na tym komputerze.' };
+      if (fs.statSync(file).size > 40 * 1024 * 1024) return { added: 0, total: ctx.bookmarks().get().length, error: 'Plik jest zbyt duży.' };
+      const found = parseBookmarks(fs.readFileSync(file, 'utf8'));
+      const list = ctx.bookmarks().get();
+      const have = new Set(list.map((b) => b.url));
+      let added = 0;
+      for (const b of found) { if (have.has(b.url) || list.length >= 5000) continue; have.add(b.url); list.push({ title: b.title.slice(0, 200), url: b.url, added: b.added }); added++; }
+      ctx.bookmarks().touch(); ctx.push();
+      if (added) toast(`Zaimportowano zakładki: ${added}`, 'check');
+      return { added, total: list.length };
+    } catch { return { added: 0, total: ctx.bookmarks().get().length, error: 'Nie udało się odczytać pliku z zakładkami.' }; }
+  }
+  async function exportBookmarks() {
+    const r = await dialog.showSaveDialog(win(), { title: 'Eksportuj zakładki', defaultPath: path.join(app.getPath('documents'), 'zakladki-float.html'), filters: [{ name: 'Zakładki (HTML)', extensions: ['html'] }] });
+    if (r.canceled || !r.filePath) return { canceled: true };
+    const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const items = ctx.bookmarks().get().map((b) => `    <DT><A HREF="${esc(b.url)}" ADD_DATE="${Math.round((b.added || Date.now()) / 1000)}">${esc(b.title)}</A>`).join('\n');
+    const html = `<!DOCTYPE NETSCAPE-Bookmark-file-1>\n<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">\n<TITLE>Zakładki Float</TITLE>\n<H1>Zakładki Float</H1>\n<DL><p>\n${items}\n</DL><p>\n`;
+    try { fs.writeFileSync(r.filePath, html, 'utf8'); toast('Wyeksportowano zakładki', 'check'); return { ok: true, count: ctx.bookmarks().get().length }; } catch { return { error: 'Nie udało się zapisać pliku.' }; }
+  }
+
   // ---------- hooki kart ----------
   function hookTab(t) {
     const wc = t.view.webContents;
@@ -436,6 +534,8 @@ function init(ctx) {
       case 'https-only': ctx.applySettings({ httpsOnly: !ctx.store().httpsOnly }); break;
       case 'clear-data': ctx.clearData({ history: true, cache: true }).then(() => toast('Wyczyszczono historię i pamięć podręczną', 'trash')); break;
       case 'update-check': ctx.updateCheck(); break;
+      case 'focus': ctx.applySettings({ focusMode: !ctx.store().focusMode }); toast(ctx.store().focusMode ? 'Tryb skupienia włączony' : 'Tryb skupienia wyłączony', 'eye'); break;
+      case 'media': mediaControl(arg && arg.id, arg && arg.action); break;
       case 'quit': app.quit(); break;
       default: break;
     }
@@ -445,6 +545,7 @@ function init(ctx) {
     toast, openOverlay, overlayShown, closeOverlay, captureThumb, readingAdd, readingList, readingOpen, readingRemove, readingToggleRead, reading,
     applyZoom, setZoom, zoomPct, toggleDark, toggleReader, toggleSpeak, togglePip, screenshot, savePDF,
     newGroup, groupAssign, groupRename, groupColor, groupCollapse, groupUngroup, groupClose, saveGroups, restoreGroups, cleanupGroups,
+    pauseOthers, mediaControl, mediaSite, importBookmarks, exportBookmarks,
     splitWith, splitNew, unsplit, hookTab, recordBlocked, resetBlocked, privacyData, suggest, topSites, overviewData, run, closeDuplicates, sortTabs,
     GROUP_COLORS,
   };

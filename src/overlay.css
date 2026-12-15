@@ -120,3 +120,16 @@ kbd { font: 600 10.5px/1 inherit; padding: 2px 5px; border-radius: 5px; backgrou
 .mzoom button { width: 30px; height: 26px; border-radius: 8px; background: var(--field); font-size: 15px; transition: background .15s, transform .2s var(--spring); } .mzoom button:hover { background: var(--btn-hover); } .mzoom button:active { transform: scale(.88); }
 .mzoom .pct { width: 56px; font-size: 12px; font-weight: 600; }
 .mver { margin: 6px 0 0; text-align: center; font-size: 11px; color: var(--text-dim); }
+
+/* teraz odtwarzane */
+#ov-nowplaying { width: 340px; padding: 10px; }
+.npcard { padding: 10px; border-radius: 14px; background: var(--field); margin-bottom: 8px; animation: rowin .35s var(--ease) both; animation-delay: calc(var(--i, 0) * 50ms); }
+.nphead { display: flex; align-items: center; gap: 11px; }
+.nphead img, .nphead .letter { width: 38px; height: 38px; border-radius: 10px; object-fit: contain; font-size: 17px; flex: none; box-shadow: 0 4px 10px -4px rgba(10, 14, 50, .4); }
+.npinfo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .npinfo b { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .npinfo span { font-size: 11.5px; color: var(--text-dim); }
+.npbars { display: flex; align-items: flex-end; gap: 2px; height: 18px; flex: none; } .npbars i { width: 3px; height: 4px; border-radius: 2px; background: var(--accent); }
+.npcard.live .npbars i { animation: eq 0.9s ease-in-out infinite; } .npcard.live .npbars i:nth-child(2) { animation-delay: -.3s; } .npcard.live .npbars i:nth-child(3) { animation-delay: -.6s; } .npcard.live .npbars i:nth-child(4) { animation-delay: -.15s; }
+@keyframes eq { 0%, 100% { height: 4px; } 50% { height: 18px; } }
+.npctrl { display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: 10px; }
+.npctrl button { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; transition: background .15s, transform .25s var(--spring); } .npctrl button:hover { background: var(--btn-hover); } .npctrl button:active { transform: scale(.86); }
+.npctrl button.big { width: 44px; height: 44px; background: var(--accent); color: #fff; box-shadow: 0 6px 16px -6px var(--accent); } .npctrl button.big:hover { filter: brightness(1.1); background: var(--accent); }

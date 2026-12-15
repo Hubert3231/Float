@@ -14,18 +14,20 @@ npm run dist       (albo build.bat — instalator i wersja przenośna w folderze
 
 ## Spotify i DRM (Widevine) — konfiguracja jednorazowa
 
-Float używa Electrona castLabs z Widevine (pobiera go `scripts/get-castlabs.js`). Spotify w przeglądarce
-odrzuca jednak licencję, gdy Electron nie ma **podpisu produkcyjnego VMP** — wtedy gra tylko reklamy.
-Podpis jest darmowy (konto EVS castLabs), robi się go raz:
+Float używa Electrona castLabs z Widevine (`scripts/get-castlabs.js` pobiera go przy `npm install` / `npm start`,
+próbując kolejnych wydań). Spotify w przeglądarce wymaga jednak **podpisu produkcyjnego VMP** — bez niego gra tylko reklamy.
+Podpis jest darmowy (konto EVS castLabs) i robi się go raz:
 
-1. Zainstaluj Pythona (https://www.python.org/downloads/, zaznacz „Add to PATH”).
-2. Uruchom **`setup-drm.bat`** — skrypt zainstaluje `castlabs-evs`, założy konto EVS (na e-mail przyjdzie kod),
-   podpisze Electrona i sprawdzi podpis.
-3. Od tej pory każde `npm start` samo odświeża podpis (`scripts/sign-dev.js`).
+1. Uruchom **`setup-drm.bat`**. Skrypt sam pobierze Electrona z Widevine, zaproponuje instalację Pythona (winget),
+   zainstaluje `castlabs-evs`, założy konto EVS (na e-mail przyjdzie kod potwierdzający) i podpisze Electrona.
+2. Uruchom Float (`npm start`). Każde kolejne uruchomienie samo odświeża podpis (`scripts/sign-dev.js`).
+3. Sprawdź stan w **Ustawienia → O programie i aktualizacje**: kreator pokazuje trzy kontrole — silnik castLabs,
+   moduł Widevine (prawdziwy test licencji w przeglądarce) i podpis VMP — oraz podpowiada, co naprawić.
+   Przycisk „Zainicjuj Widevine” pobiera moduł CDM, a „Skonfiguruj podpis” uruchamia kreator (przy `npm start`).
 
-Instalator budowany lokalnie lub w GitHub Actions podpisuje się automatycznie, gdy ustawisz sekrety
-`EVS_USER` i `EVS_PASSWORD` (Settings → Secrets and variables → Actions).
-Spotify jest zawsze wyłączony z blokowania reklam i trackerów, żeby muzyka grała bez zacięć.
+Instalator z GitHub Actions podpisuje się automatycznie po ustawieniu sekretów `EVS_USER` i `EVS_PASSWORD`
+(Settings → Secrets and variables → Actions). Spotify jest zawsze wyłączony z blokowania reklam i trackerów.
+Klawisze multimedialne sterują odtwarzaniem, a przycisk ♪ w pasku otwiera „Teraz odtwarzane”.
 
 ## Blokowanie reklam (uBlock Origin)
 
@@ -45,6 +47,10 @@ Jak wydać nową wersję:
 3. Zainstalowane kopie Float zaproponują aktualizację. (Wersja przenośna pokaże pobrany plik do podmiany.)
 
 ## Funkcje
+
+- **Teraz odtwarzane** (♪ w pasku, Ctrl+Alt+M): pauza/wznów, poprzedni/następny (Spotify, YouTube), wyciszenie; autopauza innych kart.
+- **Tryb skupienia** (Ctrl+Alt+F), **skróty wyszukiwania** („yt koty”, „w Kopernik” — własne dodasz w ustawieniach),
+  import zakładek z Chrome/Edge/Brave/Vivaldi/Opery/pliku i eksport do HTML.
 
 - **Wygląd:** motywy Automatyczny / Float jasny / Float nocny (+ klasyczne szklane), pasek kart widoczny od dwóch kart,
   własne menu zamiast natywnego, ikony w stylu Safari, animacje kart, panelu, nakładek i strony startowej.

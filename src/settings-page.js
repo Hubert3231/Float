@@ -105,9 +105,37 @@
       zoom.replaceChildren(...ent.map(([host, lvl]) => h('span', { class: 'chip' }, host + ' · ' + Math.round(Math.pow(1.2, lvl) * 100) + '%', h('button', { title: 'Usuń', 'aria-label': 'Usuń ' + host, text: '×', onclick: () => { const n = { ...S.zoomSites }; delete n[host]; set({ zoomSites: n }); } }))));
       if (!ent.length) zoom.append(h('span', { class: 'dim small', text: 'Brak zapamiętanych powiększeń.' }));
     });
+    const impMsg = h('div', { class: 'dim small', text: 'Zakładki z Chrome, Edge, Brave, Vivaldi, Opery lub z pliku HTML/JSON. Duplikaty są pomijane.' });
+    const doImport = async (kind) => { impMsg.textContent = 'Importuję…'; const r = await GB.call('bookmarks:import-ex', kind); impMsg.textContent = r.canceled ? 'Anulowano.' : r.error ? r.error : `Dodano zakładki: ${r.added} (razem ${r.total}).`; };
+    const impBtn = (label, kind) => h('button', { class: 'btn', text: label, onclick: () => doImport(kind) });
+    const bmBox = h('div', { class: 'stack' }, h('div', { class: 'row-title', text: 'Import i eksport zakładek' }), impMsg,
+      h('div', { class: 'addrow' }, impBtn('Chrome', 'chrome'), impBtn('Edge', 'edge'), impBtn('Brave', 'brave'), impBtn('Vivaldi', 'vivaldi'), impBtn('Opera', 'opera'), impBtn('Z pliku…', 'file'),
+        h('button', { class: 'btn', text: 'Eksportuj do HTML…', onclick: async () => { const r = await GB.call('bookmarks:export-ex'); impMsg.textContent = r.canceled ? 'Anulowano.' : r.error ? r.error : `Wyeksportowano zakładki: ${r.count}.`; } })));
+    const kwList = h('div', { class: 'chips' });
+    syncs.push((s) => {
+      kwList.replaceChildren(...s.keywords.map((x) => h('span', { class: 'chip', title: x.u }, h('b', { text: x.k }), ' → ' + x.n, h('button', { title: 'Usuń', 'aria-label': 'Usuń ' + x.k, text: '×', onclick: () => set({ keywords: S.keywords.filter((y) => y.k !== x.k) }) }))));
+      if (!s.keywords.length) kwList.append(h('span', { class: 'dim small', text: 'Brak skrótów.' }));
+    });
+    const kk = h('input', { class: 'field', placeholder: 'skrót', maxlength: '10', style: 'width:86px' });
+    const kn = h('input', { class: 'field', placeholder: 'nazwa', maxlength: '40', style: 'width:140px' });
+    const ku = h('input', { class: 'field', placeholder: 'https://…?q=%s', style: 'flex:1;min-width:200px' });
+    const kwMsg = h('div', { class: 'dim small' });
+    const kwBox = h('div', { class: 'stack' }, h('div', { class: 'row-title', text: 'Skróty wyszukiwania w pasku adresu' }),
+      h('div', { class: 'dim small', text: 'Wpisz skrót i tekst, np. „yt koty” lub „w Kopernik” — Float otworzy wyszukiwanie w danym serwisie.' }), kwList,
+      h('div', { class: 'addrow' }, kk, kn, ku, h('button', { class: 'btn', text: 'Dodaj', onclick: async () => {
+        const k = kk.value.trim().toLowerCase();
+        if (!/^[a-z0-9]{1,10}$/.test(k)) { kwMsg.textContent = 'Skrót: 1–10 liter lub cyfr.'; return; }
+        if (!/^https:\/\/.+%s/.test(ku.value.trim())) { kwMsg.textContent = 'Adres musi zaczynać się od https:// i zawierać %s w miejscu szukanego tekstu.'; return; }
+        await set({ keywords: [...S.keywords.filter((y) => y.k !== k), { k, n: kn.value.trim() || k, u: ku.value.trim() }] });
+        kk.value = kn.value = ku.value = ''; kwMsg.textContent = '';
+      } })), kwMsg);
     return section('features', 'Funkcje', 'Wyszukiwanie, tryb czytania, ciemne strony i bezpieczeństwo połączeń.',
       row('Podpowiedzi wyszukiwarki', 'Podczas pisania w pasku adresu pokazuj podpowiedzi z wybranej wyszukiwarki. Wpisany tekst jest wtedy do niej wysyłany. Podpowiedzi z kart, zakładek i historii działają zawsze lokalnie.', toggle((s) => s.suggestOnline, (v) => set({ suggestOnline: v }))),
       row('Tylko HTTPS', 'Automatycznie zamienia http:// na https://. Gdy strona nie obsługuje HTTPS, zobaczysz propozycję otwarcia jej bez szyfrowania.', toggle((s) => s.httpsOnly, (v) => set({ httpsOnly: v }))),
+      row('Autopauza multimediów', 'Gdy zaczyna grać dźwięk w jednej karcie (np. YouTube), Float wstrzymuje muzykę w pozostałych. Przycisk ♪ w pasku pokazuje „Teraz odtwarzane”.', toggle((s) => s.autoPause, (v) => set({ autoPause: v }))),
+      row('Tryb skupienia', 'Chowa pasek kart, panel boczny i pasek zakładek, zostawiając samą stronę. Skrót: Ctrl+Alt+F.', toggle((s) => s.focusMode, (v) => set({ focusMode: v }))),
+      bmBox,
+      kwBox,
       h('div', { class: 'stack' }, h('div', { class: 'row-title', text: 'Tryb czytania (Ctrl+Alt+R)' })),
       row('Czcionka', null, select([['serif', 'Z szeryfami'], ['sans', 'Bez szeryfów']], (s) => s.reader.font, rset('font'))),
       row('Rozmiar tekstu', null, select([14, 16, 18, 19, 20, 22, 24, 28].map((n) => [n, n + ' px']), (s) => s.reader.size, (v) => set({ reader: { size: Number(v) } }))),
@@ -348,6 +376,27 @@
     });
     const info = h('div', {});
     syncs.push((s) => info.replaceChildren(h('b', { text: 'Float ' + s.meta.version }), h('div', { class: 'dim', text: 'Przeglądarka jak światło przez szkło' }), h('div', { class: 'dim small', text: 'Widevine (DRM, Spotify): ' + (s.meta.drm === 'ok' ? 'aktywny' : 'niedostępny'), title: s.meta.drmDetail || '' }), h('div', { class: 'dim small', text: `Electron ${s.meta.electron} · Chromium ${s.meta.chrome}` })));
+    const drmList = h('div', { class: 'drmlist' });
+    const drmMsg = h('div', { class: 'dim small' });
+    const drmBtn = h('button', { class: 'btn', text: 'Sprawdź ponownie' });
+    const drmInit = h('button', { class: 'btn', text: 'Zainicjuj Widevine' });
+    const drmSetup = h('button', { class: 'btn primary', text: 'Skonfiguruj podpis (kreator)' });
+    const showDrm = (d) => {
+      if (!d) return;
+      drmList.replaceChildren(...d.steps.map((st) => h('div', { class: 'drmrow ' + (st.ok ? 'ok' : 'bad') },
+        h('span', { class: 'dmark', text: st.ok ? '✓' : '✕' }),
+        h('div', {}, h('div', { class: 'row-title', text: st.label }), !st.ok && st.hint ? h('div', { class: 'dim small', text: st.hint }) : null))));
+      drmMsg.textContent = d.ready ? 'Wszystko gotowe — Spotify powinien odtwarzać muzykę. Silnik: ' + d.version : (d.keySystem && d.keySystem.error ? 'Szczegóły testu: ' + d.keySystem.error : '');
+      drmSetup.hidden = d.packaged || d.signature.signed;
+    };
+    const runDrm = async (call, label) => { drmMsg.textContent = label; const r = await GB.call(call); if (call === 'drm:init') showDrm(await GB.call('drm:diagnose')); return r; };
+    drmBtn.addEventListener('click', async () => { drmBtn.disabled = true; drmMsg.textContent = 'Sprawdzam…'; try { showDrm(await GB.call('drm:diagnose')); } finally { drmBtn.disabled = false; } });
+    drmInit.addEventListener('click', async () => { drmInit.disabled = true; try { await runDrm('drm:init', 'Inicjalizuję Widevine… (do minuty)'); } finally { drmInit.disabled = false; } });
+    drmSetup.addEventListener('click', async () => { const r = await GB.call('drm:setup'); drmMsg.textContent = r.started ? 'Kreator otworzył się w osobnym oknie konsoli. Po zakończeniu uruchom Float ponownie.' : r.reason; });
+    GB.call('drm:diagnose').then(showDrm);
+    const drmBox = h('div', { class: 'stack' }, h('div', { class: 'row-title', text: 'Widevine (DRM) i Spotify' }),
+      h('div', { class: 'dim small', text: 'Spotify, Netflix i podobne serwisy potrzebują Widevine z podpisem produkcyjnym EVS (darmowym). Poniżej widać, co już działa, a czego brakuje.' }),
+      drmList, h('div', { class: 'addrow' }, drmBtn, drmInit, drmSetup, h('button', { class: 'btn', text: 'Instrukcja', onclick: () => GB.call('openUrl', 'https://github.com/Hubert3231/Float#spotify-i-drm-widevine--konfiguracja-jednorazowa') })), drmMsg);
     const upStat = h('div', { class: 'dim small', text: '' });
     const upBar = h('div', { class: 'upbar', hidden: true }, h('i'));
     const upBtn = h('button', { class: 'btn', text: 'Sprawdź aktualizacje' });
@@ -375,9 +424,7 @@
       row('Aktualizuj automatycznie', 'Float sprawdza wydania na GitHubie (Hubert3231/Float) i pyta, zanim cokolwiek zainstaluje.', toggle((s) => s.autoUpdate, (v) => set({ autoUpdate: v }))),
       h('div', { class: 'stack' }, h('div', { class: 'row-title', text: 'Aktualizacje' }), upStat, upBar, h('div', { class: 'addrow' }, upBtn,
         h('button', { class: 'btn', text: 'Strona wydań', onclick: () => GB.call('openUrl', 'https://github.com/Hubert3231/Float/releases') }))),
-      h('div', { class: 'stack' }, h('div', { class: 'row-title', text: 'Widevine (DRM) i Spotify' }),
-        h('div', { class: 'dim small', text: 'Spotify, Netflix i podobne serwisy wymagają Widevine z podpisem produkcyjnym (EVS, darmowy). Bez podpisu Spotify odtwarza tylko reklamy. Jednorazowo uruchom setup-drm.bat w folderze projektu (opis w README), a potem zbuduj lub uruchom Float ponownie.' }),
-        (() => { const out = h('div', { class: 'dim small' }); const b = h('button', { class: 'btn', text: 'Zainicjuj / zaktualizuj Widevine', onclick: async () => { b.disabled = true; out.textContent = 'Trwa inicjalizacja… (do minuty)'; const r = await GB.call('drm:init'); b.disabled = false; out.textContent = (r.state === 'ok' ? 'Widevine aktywny. ' : 'Widevine niedostępny. ') + (r.detail || ''); } }); return h('div', { class: 'addrow' }, b, out); })()),
+      drmBox,
       h('div', { class: 'stack' }, reset));
   }
 
